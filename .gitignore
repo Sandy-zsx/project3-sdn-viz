@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Virtualenv
+sdn-viz/.venv/
+.venv/
+
+# sdn-viz runtime artifacts
+sdn-viz/run/
+sdn-viz/captures/
+
+# Project 3 raw runtime logs (keep results/logs/M*/ evidence)
+project3/results/logs/flow_*.log
+project3/results/logs/controller_*.log
+project3/results/logs/topology_*.log
+project3/results/logs/run_project3.log
+project3/results/logs/m1_ryu.log
+
+# Editor/OS
+.DS_Store
+*.swp

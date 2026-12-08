@@ -1,0 +1,175 @@
+{
+  "ok": true,
+  "time": "2026-11-18T22:40:14",
+  "base": "http://127.0.0.1:8080",
+  "checks": [
+    {
+      "name": "拓扑 16 交换机 / 24 链路 / 4 主机且 ready",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "拓扑快照 24 交换机链路 + 4 主机链路",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "4 台主机都有 MAC/IP/端口",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "默认目的流 64 条",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "pingall 丢包 0.0%（允许 ARP 首包丢失）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "h1->h4 ping 4/4",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "启动单流 h1->h4 5Mbps/10s",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "引擎报告单流已建立",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "单流使用 SPF",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "路径含交换机",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "路径上每台交换机 1 条 priority-200 规则",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "流表 match 端口与 udp_dst 一致",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "单流期间 utilization 上升（峰值 51.4%）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "10s 后单流结束",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "单流结束后 16 台交换机无 priority-200 残留",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "停流后利用率回落（final 2.5%）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "日志出现要求的 SPF 路由行",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "启动三流 trace（SPF/MST/CUSTOM）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "SPF 流已建立",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "切换到 MST，previous=spf、已建流不变",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "切换后 SPF 已建流 cookie/路径/策略未变",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "第 10s 的新流使用 MST",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "切换到 CUSTOM，previous=mst",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "第 20s 的新流使用 CUSTOM",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "CUSTOM 切换后最早的 SPF 流仍保持原 cookie/路径",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "日志出现 [MST] 与 [CUSTOM] 路由行",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "控制器 active_flows=0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "默认目的流 64 条保留",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "16 台交换机无 priority-200 残留",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "reserved_mbps_total=0",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "停止后利用率回落到 <3%（当前 2.67%）",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "无 iperf 进程残留",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "无僵尸 iperf",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "controller_log": "/home/lab/project3/results/logs/controller_20261118_211848.log",
+  "topology_log": "/home/lab/project3/results/logs/topology_20261118_211859.log",
+  "run_log": "/home/lab/project3/results/logs/run_project3.log"
+}

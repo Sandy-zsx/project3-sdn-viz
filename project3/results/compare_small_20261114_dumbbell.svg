@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="70" y="24" font-size="16" font-family="sans-serif">Max link utilization over time</text>
+<line x1="70" y1="365.0" x2="930" y2="365.0" stroke="#e5e7eb"/>
+<text x="62" y="369.0" font-size="11" text-anchor="end" font-family="sans-serif">0%</text>
+<line x1="70" y1="300.0" x2="930" y2="300.0" stroke="#e5e7eb"/>
+<text x="62" y="304.0" font-size="11" text-anchor="end" font-family="sans-serif">20%</text>
+<line x1="70" y1="235.0" x2="930" y2="235.0" stroke="#e5e7eb"/>
+<text x="62" y="239.0" font-size="11" text-anchor="end" font-family="sans-serif">40%</text>
+<line x1="70" y1="170.0" x2="930" y2="170.0" stroke="#e5e7eb"/>
+<text x="62" y="174.0" font-size="11" text-anchor="end" font-family="sans-serif">60%</text>
+<line x1="70" y1="105.0" x2="930" y2="105.0" stroke="#e5e7eb"/>
+<text x="62" y="109.0" font-size="11" text-anchor="end" font-family="sans-serif">80%</text>
+<line x1="70" y1="40.0" x2="930" y2="40.0" stroke="#e5e7eb"/>
+<text x="62" y="44.0" font-size="11" text-anchor="end" font-family="sans-serif">100%</text>
+<line x1="70" y1="365" x2="930" y2="365" stroke="#111827"/>
+<line x1="70" y1="40" x2="70" y2="365" stroke="#111827"/>
+<polyline fill="none" stroke="#16a34a" stroke-width="2" points="374.7,358.8 383.7,358.8 392.7,318.1 401.7,318.1 410.7,201.2 419.6,201.2 428.5,143.0 437.5,143.0 446.5,113.8 455.4,113.8 464.4,99.2 473.3,99.2 482.3,91.9 491.2,91.9 500.2,88.1 509.1,88.1 518.1,86.5 527.0,86.5 536.0,85.3 545.0,85.3 553.9,85.2 562.8,127.4 571.7,127.4 580.7,246.2 589.6,246.2 598.5,305.6 607.4,305.6 616.4,335.3 625.4,335.3 634.3,350.1"/>
+<line x1="750" y1="56" x2="774" y2="56" stroke="#16a34a" stroke-width="3"/>
+<text x="780" y="60" font-size="12" font-family="sans-serif">CUSTOM</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="670.3,361.3 679.3,361.3 688.3,263.1 697.2,263.1 706.2,154.1 715.2,154.1 724.1,97.0 733.0,97.0 742.0,68.6 751.0,68.6 759.9,54.3 768.8,54.3 777.8,49.4 786.7,49.4 795.8,44.7 804.8,44.7 813.7,42.3 822.6,42.3 831.5,43.0 840.5,43.0 849.5,41.3 858.4,41.3 867.4,40.8 876.3,40.8 885.3,182.5 894.2,182.5 903.1,273.7 912.1,273.7 921.0,319.4 930.0,319.4"/>
+<line x1="750" y1="74" x2="774" y2="74" stroke="#dc2626" stroke-width="3"/>
+<text x="780" y="78" font-size="12" font-family="sans-serif">MST</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="70.0,365.0 79.0,365.0 87.9,281.6 96.9,281.6 105.9,161.3 114.8,161.3 123.8,100.4 132.7,100.4 141.6,70.3 150.6,70.3 159.5,55.2 168.5,55.2 177.4,50.8 186.4,50.8 195.3,45.6 204.3,45.6 213.3,42.7 222.2,42.7 231.1,41.5 240.1,41.5 249.0,44.2 258.0,44.2 267.0,41.9 276.0,41.9 284.9,165.7 293.8,165.7 302.8,265.4 311.7,265.4 320.7,315.2 329.7,315.2"/>
+<line x1="750" y1="92" x2="774" y2="92" stroke="#2563eb" stroke-width="3"/>
+<text x="780" y="96" font-size="12" font-family="sans-serif">SPF</text>
+</svg>

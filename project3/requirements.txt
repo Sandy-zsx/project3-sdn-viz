@@ -1,0 +1,11 @@
+# Project 3 Python 依赖（安装到与 Ryu 相同的 venv：/opt/ryu-venv）
+#
+# 系统包（apt，不由 pip 安装）：
+#   mininet 2.3.0、openvswitch 2.17.12、iperf 2.1.5
+# venv 内运行 Mininet 时设置：
+#   PYTHONPATH=/usr/lib/python3/dist-packages
+ryu==4.34
+eventlet==0.30.2
+
+# 可选：iperf 子进程树兜底。未安装时 traffic/process_manager 使用纯 Popen。
+# psutil==5.9.8

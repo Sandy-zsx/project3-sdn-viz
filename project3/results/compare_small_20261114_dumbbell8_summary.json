@@ -1,0 +1,618 @@
+{
+  "ok": true,
+  "profile": "small",
+  "seed": 20261114,
+  "trace": "/home/lab/project3/results/traces/trace_dumbbell_20261114.json",
+  "trace_hash": "322c166d698ecc86748a1f6065003b97fd79f79f0201b45da8fa4dc08dbde3f7",
+  "tag": "dumbbell8",
+  "trace_duration_s": 20.0,
+  "flow_count": 5,
+  "strategies": [
+    "custom",
+    "mst",
+    "spf"
+  ],
+  "generated_at": "2026-11-25T01:23:15",
+  "rounds": [
+    {
+      "strategy": "spf",
+      "round": 1,
+      "started_at": "2026-11-25T01:21:35",
+      "ended_at": "2026-11-25T01:22:08",
+      "trace_hash": "322c166d698ecc86748a1f6065003b97fd79f79f0201b45da8fa4dc08dbde3f7",
+      "reset_util_before": 0.018008543315244995,
+      "final_util": 1.7213735101532561,
+      "samples": 30,
+      "peak_max_util": 99.96503611956778,
+      "p95_max_util": 99.96503611956778,
+      "mean_max_util": 70.31483843211974,
+      "mean_avg_util": 29.41674552179193,
+      "flows_seen": 5,
+      "mean_hops": 3.0,
+      "mean_switch_hops": 4.0,
+      "overcommit_flows": 0,
+      "compute_p50_ms": 0.11942499969154596,
+      "compute_p95_ms": 0.20556799974292517,
+      "compute_mean_ms": 0.14601559992879629,
+      "skipped": 0,
+      "errors": [],
+      "iperf": {
+        "client_reports": 5,
+        "missing_reports": 0,
+        "throughput_mbps_total": 9.71,
+        "lost_datagrams": 258,
+        "total_datagrams": 17101,
+        "loss_pct": 1.5087
+      },
+      "ok": true,
+      "topology": {
+        "nodes": [
+          {
+            "id": "s1",
+            "name": "s1",
+            "type": "switch"
+          },
+          {
+            "id": "s2",
+            "name": "s2",
+            "type": "switch"
+          },
+          {
+            "id": "s3",
+            "name": "s3",
+            "type": "switch"
+          },
+          {
+            "id": "s4",
+            "name": "s4",
+            "type": "switch"
+          },
+          {
+            "id": "s5",
+            "name": "s5",
+            "type": "switch"
+          },
+          {
+            "id": "s6",
+            "name": "s6",
+            "type": "switch"
+          },
+          {
+            "id": "s7",
+            "name": "s7",
+            "type": "switch"
+          },
+          {
+            "id": "s8",
+            "name": "s8",
+            "type": "switch"
+          },
+          {
+            "id": "h1",
+            "name": "h1",
+            "type": "host"
+          },
+          {
+            "id": "h2",
+            "name": "h2",
+            "type": "host"
+          },
+          {
+            "id": "h3",
+            "name": "h3",
+            "type": "host"
+          },
+          {
+            "id": "h4",
+            "name": "h4",
+            "type": "host"
+          }
+        ],
+        "links": [
+          {
+            "id": "s1-s3",
+            "src": "s1",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s1",
+            "src": "s2",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s4",
+            "src": "s2",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s4-s6",
+            "src": "s4",
+            "dst": "s6",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s5-s6",
+            "src": "s5",
+            "dst": "s6",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s3",
+            "src": "s7",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s7",
+            "src": "s8",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s5",
+            "src": "s8",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h1-s1",
+            "src": "h1",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h2-s1",
+            "src": "h2",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h3-s6",
+            "src": "h3",
+            "dst": "s6",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h4-s6",
+            "src": "h4",
+            "dst": "s6",
+            "type": "host",
+            "capacity_mbps": 10.0
+          }
+        ]
+      },
+      "csv": "/home/lab/project3/results/compare_small_20261114_dumbbell8_spf.csv"
+    },
+    {
+      "strategy": "mst",
+      "round": 1,
+      "started_at": "2026-11-25T01:22:08",
+      "ended_at": "2026-11-25T01:22:43",
+      "trace_hash": "322c166d698ecc86748a1f6065003b97fd79f79f0201b45da8fa4dc08dbde3f7",
+      "reset_util_before": 1.7213735101532561,
+      "final_util": 1.497423667838574,
+      "samples": 30,
+      "peak_max_util": 99.96623740527902,
+      "p95_max_util": 99.96623740527902,
+      "mean_max_util": 70.90626493922163,
+      "mean_avg_util": 29.647992650992755,
+      "flows_seen": 5,
+      "mean_hops": 3.0,
+      "mean_switch_hops": 4.0,
+      "overcommit_flows": 0,
+      "compute_p50_ms": 0.10954700037837029,
+      "compute_p95_ms": 2.0033269999548793,
+      "compute_mean_ms": 0.5249559998512268,
+      "skipped": 0,
+      "errors": [],
+      "iperf": {
+        "client_reports": 5,
+        "missing_reports": 0,
+        "throughput_mbps_total": 9.72,
+        "lost_datagrams": 254,
+        "total_datagrams": 17099,
+        "loss_pct": 1.4855
+      },
+      "ok": true,
+      "topology": {
+        "nodes": [
+          {
+            "id": "s1",
+            "name": "s1",
+            "type": "switch"
+          },
+          {
+            "id": "s2",
+            "name": "s2",
+            "type": "switch"
+          },
+          {
+            "id": "s3",
+            "name": "s3",
+            "type": "switch"
+          },
+          {
+            "id": "s4",
+            "name": "s4",
+            "type": "switch"
+          },
+          {
+            "id": "s5",
+            "name": "s5",
+            "type": "switch"
+          },
+          {
+            "id": "s6",
+            "name": "s6",
+            "type": "switch"
+          },
+          {
+            "id": "s7",
+            "name": "s7",
+            "type": "switch"
+          },
+          {
+            "id": "s8",
+            "name": "s8",
+            "type": "switch"
+          },
+          {
+            "id": "h1",
+            "name": "h1",
+            "type": "host"
+          },
+          {
+            "id": "h2",
+            "name": "h2",
+            "type": "host"
+          },
+          {
+            "id": "h3",
+            "name": "h3",
+            "type": "host"
+          },
+          {
+            "id": "h4",
+            "name": "h4",
+            "type": "host"
+          }
+        ],
+        "links": [
+          {
+            "id": "s1-s3",
+            "src": "s1",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s1",
+            "src": "s2",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s4",
+            "src": "s2",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s4-s6",
+            "src": "s4",
+            "dst": "s6",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s5-s6",
+            "src": "s5",
+            "dst": "s6",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s3",
+            "src": "s7",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s7",
+            "src": "s8",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s5",
+            "src": "s8",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h1-s1",
+            "src": "h1",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h2-s1",
+            "src": "h2",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h3-s6",
+            "src": "h3",
+            "dst": "s6",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h4-s6",
+            "src": "h4",
+            "dst": "s6",
+            "type": "host",
+            "capacity_mbps": 10.0
+          }
+        ]
+      },
+      "csv": "/home/lab/project3/results/compare_small_20261114_dumbbell8_mst.csv"
+    },
+    {
+      "strategy": "custom",
+      "round": 1,
+      "started_at": "2026-11-25T01:22:43",
+      "ended_at": "2026-11-25T01:23:15",
+      "trace_hash": "322c166d698ecc86748a1f6065003b97fd79f79f0201b45da8fa4dc08dbde3f7",
+      "reset_util_before": 1.497423667838574,
+      "final_util": 1.5979125182138314,
+      "samples": 30,
+      "peak_max_util": 64.61324810175948,
+      "p95_max_util": 64.61324810175948,
+      "mean_max_util": 41.37962262942894,
+      "mean_avg_util": 33.21276691864703,
+      "flows_seen": 5,
+      "mean_hops": 3.8,
+      "mean_switch_hops": 4.8,
+      "overcommit_flows": 0,
+      "compute_p50_ms": 0.3777080001309514,
+      "compute_p95_ms": 3.647646000608802,
+      "compute_mean_ms": 1.009495000168681,
+      "skipped": 0,
+      "errors": [],
+      "iperf": {
+        "client_reports": 5,
+        "missing_reports": 0,
+        "throughput_mbps_total": 10.5,
+        "lost_datagrams": 0,
+        "total_datagrams": 17850,
+        "loss_pct": 0.0
+      },
+      "ok": true,
+      "topology": {
+        "nodes": [
+          {
+            "id": "s1",
+            "name": "s1",
+            "type": "switch"
+          },
+          {
+            "id": "s2",
+            "name": "s2",
+            "type": "switch"
+          },
+          {
+            "id": "s3",
+            "name": "s3",
+            "type": "switch"
+          },
+          {
+            "id": "s4",
+            "name": "s4",
+            "type": "switch"
+          },
+          {
+            "id": "s5",
+            "name": "s5",
+            "type": "switch"
+          },
+          {
+            "id": "s6",
+            "name": "s6",
+            "type": "switch"
+          },
+          {
+            "id": "s7",
+            "name": "s7",
+            "type": "switch"
+          },
+          {
+            "id": "s8",
+            "name": "s8",
+            "type": "switch"
+          },
+          {
+            "id": "h1",
+            "name": "h1",
+            "type": "host"
+          },
+          {
+            "id": "h2",
+            "name": "h2",
+            "type": "host"
+          },
+          {
+            "id": "h3",
+            "name": "h3",
+            "type": "host"
+          },
+          {
+            "id": "h4",
+            "name": "h4",
+            "type": "host"
+          }
+        ],
+        "links": [
+          {
+            "id": "s1-s3",
+            "src": "s1",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s1",
+            "src": "s2",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s4",
+            "src": "s2",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s4-s6",
+            "src": "s4",
+            "dst": "s6",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s5-s6",
+            "src": "s5",
+            "dst": "s6",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s3",
+            "src": "s7",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s7",
+            "src": "s8",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s5",
+            "src": "s8",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h1-s1",
+            "src": "h1",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h2-s1",
+            "src": "h2",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h3-s6",
+            "src": "h3",
+            "dst": "s6",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h4-s6",
+            "src": "h4",
+            "dst": "s6",
+            "type": "host",
+            "capacity_mbps": 10.0
+          }
+        ]
+      },
+      "csv": "/home/lab/project3/results/compare_small_20261114_dumbbell8_custom.csv"
+    }
+  ],
+  "comparison": {
+    "spf": {
+      "peak_max_util": 99.96503611956778,
+      "p95_max_util": 99.96503611956778,
+      "mean_max_util": 70.31483843211974,
+      "mean_avg_util": 29.41674552179193,
+      "mean_hops": 3.0,
+      "mean_switch_hops": 4.0,
+      "overcommit_flows": 0,
+      "flows_seen": 5,
+      "compute_p50_ms": 0.11942499969154596,
+      "compute_p95_ms": 0.20556799974292517,
+      "iperf_throughput_mbps": 9.71,
+      "iperf_loss_pct": 1.5087,
+      "iperf_reports": 5,
+      "peak_change_vs_spf_pct": 0.0
+    },
+    "mst": {
+      "peak_max_util": 99.96623740527902,
+      "p95_max_util": 99.96623740527902,
+      "mean_max_util": 70.90626493922163,
+      "mean_avg_util": 29.647992650992755,
+      "mean_hops": 3.0,
+      "mean_switch_hops": 4.0,
+      "overcommit_flows": 0,
+      "flows_seen": 5,
+      "compute_p50_ms": 0.10954700037837029,
+      "compute_p95_ms": 2.0033269999548793,
+      "iperf_throughput_mbps": 9.72,
+      "iperf_loss_pct": 1.4855,
+      "iperf_reports": 5,
+      "peak_change_vs_spf_pct": 0.0012017058742374734
+    },
+    "custom": {
+      "peak_max_util": 64.61324810175948,
+      "p95_max_util": 64.61324810175948,
+      "mean_max_util": 41.37962262942894,
+      "mean_avg_util": 33.21276691864703,
+      "mean_hops": 3.8,
+      "mean_switch_hops": 4.8,
+      "overcommit_flows": 0,
+      "flows_seen": 5,
+      "compute_p50_ms": 0.3777080001309514,
+      "compute_p95_ms": 3.647646000608802,
+      "iperf_throughput_mbps": 10.5,
+      "iperf_loss_pct": 0.0,
+      "iperf_reports": 5,
+      "peak_change_vs_spf_pct": -35.36415269787345
+    }
+  },
+  "repeatability": {}
+}

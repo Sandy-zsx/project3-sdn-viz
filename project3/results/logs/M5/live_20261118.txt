@@ -1,0 +1,42 @@
+# 现场记录（逐字粘贴）：M5 单流利用率，2026-11-18
+# 环境：Ryu 4.34 + Mininet 2.3.0 + OVS 2.17.12 + iperf 2.1.5
+# 命令：curl /api/metrics/current + verify_m5_stats.py
+
+lab@ubuntu-vm:~$ curl -s http://127.0.0.1:8080/api/metrics/current | python3 -m json.tool
+/opt/ryu-venv/bin/python /home/lab/project3/scripts/verify_m5_stats.py
+{
+    "ok": true,
+    "ts": 1794999356.2618327,
+    "time": "2026-11-18T18:55:56",
+    "max_utilization": 0.029900251105269303,
+    "avg_utilization": 0.01742248066410863,
+    "max_util": 0.029900251105269303,
+    "avg_util": 0.01742248066410863,
+    "strategy": "spf",
+    "active_flows": 0,
+    "link_count": 28,
+    "history_points": 44
+}
+PASS 拓扑就绪（16 交换机 / 4 主机）
+PASS 拓扑 24 条交换机链路 + 4 条主机链路
+PASS 每条链路都有 utilization/rx_bps/tx_bps
+PASS meta.max_utilization 是数值
+PASS meta.avg_utilization 是数值
+PASS utilization 非负（允许 >100）
+PASS 流量引擎在线（否则先启动 topo/run_project3.py）
+PASS trace 模式启动单条 h1→h4 8Mbps/10s
+PASS 引擎已启动 1 条真实 iperf 流
+NOTE 采样 25 点：peak=82.5% @ #9，final=0.9%
+PASS 单流期间 max_util 明显 > 0（峰值 82.5%）
+PASS 停流后利用率回落（final 0.9% <= max(3%, peak*20%)）
+PASS 曲线先升后降，不是单调增长
+PASS 利用率曲线不是一条直线
+PASS /api/metrics/history?limit=10 返回 1..10 个点
+PASS 历史点字段完整
+PASS history.interval_s=2.0
+PASS limit=99999 安全截断
+PASS limit=0 返回空列表
+PASS stop 后控制器 active_flows=0
+PASS stop 后没有 iperf 进程
+
+ALL M5 LIVE CHECKS PASSED

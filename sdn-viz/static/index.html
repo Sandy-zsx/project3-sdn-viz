@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>窗纱拓扑 · SDN 可视化 UI 概念稿</title>
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/base.css">
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/stage.css">
+<link rel="stylesheet" href="/static/css/panels.css">
+<link rel="stylesheet" href="/static/css/editor.css">
+<link rel="stylesheet" href="/static/css/library.css">
+<link rel="stylesheet" href="/static/css/p3ui.css">
+<link rel="stylesheet" href="/static/css/showcase.css">
+</head>
+<body>
+
+<div class="pointer-glow" id="pointerGlow" aria-hidden="true"></div>
+
+<div class="mesh" id="mesh" aria-hidden="true">
+  <span class="blob-wrap"><span class="blob blob-a"></span></span>
+  <span class="blob-wrap"><span class="blob blob-b"></span></span>
+  <span class="blob-wrap"><span class="blob blob-c"></span></span>
+</div>
+
+<div class="app">
+  <header class="topbar glass">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.88)" stroke-width="1.5" stroke-linecap="round">
+          <path d="M10 11.5 21 9.5M11 13.5l4.5 8M20.5 11.5 17.5 20"/>
+          <circle cx="9" cy="10" r="3" fill="rgba(255,255,255,.55)"/>
+          <circle cx="23" cy="8" r="2.4" fill="rgba(255,255,255,.4)"/>
+          <circle cx="16.5" cy="23.5" r="3" fill="rgba(255,255,255,.55)"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-name">窗纱拓扑</span>
+        <span class="brand-sub">SDN 可视化平台 · 深度交互稿</span>
+      </div>
+    </div>
+
+    <nav class="app-nav" role="tablist" aria-label="主视图">
+      <button type="button" class="app-nav-btn is-active" id="appTabLive"
+              data-app-view="live" role="tab" aria-selected="true"
+              aria-controls="liveWorkspace">实时网络与压测</button>
+      <button type="button" class="app-nav-btn" id="appTabShowcase"
+              data-app-view="showcase" role="tab" aria-selected="false"
+              aria-controls="appShowcase" tabindex="-1">P3 算法与场景展示</button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="panel-toggle" id="panelToggle" type="button" aria-label="展开侧栏" aria-expanded="false">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <path d="M2 4h12M2 8h12M2 12h12"/>
+        </svg>
+      </button>
+      <button class="chip-btn" id="editorOpen" type="button" title="手动绘制拓扑草稿">编辑拓扑</button>
+      <button class="chip-btn" id="themeToggle" type="button" title="切换主题方案：A 窗纱香灰 / B 远山素影">
+        主题 <b id="themeLabel">A</b>
+      </button>
+      <button class="icon-btn" id="darkToggle" type="button" aria-label="切换深色模式" title="切换深色模式">
+        <span id="darkIcon"></span>
+      </button>
+      <span class="status"><i class="status-dot" id="srcDot"></i><span id="srcStatus">数据源检测中</span></span>
+    </div>
+  </header>
+
+  <main class="workspace" id="liveWorkspace">
+    <aside class="sidebar glass" id="sidebar">
+      <div class="side-tabs" role="tablist" aria-label="侧栏功能区">
+        <button type="button" class="side-tab is-active" id="tabOverview" role="tab"
+                data-side-tab="overview" aria-selected="true" aria-controls="paneOverview">概览</button>
+        <button type="button" class="side-tab" id="tabTraffic" role="tab"
+                data-side-tab="traffic" aria-selected="false" aria-controls="paneTraffic" tabindex="-1">流量</button>
+        <button type="button" class="side-tab" id="tabSpecs" role="tab"
+                data-side-tab="specs" aria-selected="false" aria-controls="paneSpecs" tabindex="-1">拓扑库</button>
+        <button type="button" class="side-tab" id="tabTest" role="tab"
+                data-side-tab="test" aria-selected="false" aria-controls="paneTest" tabindex="-1">测试</button>
+        <button type="button" class="side-tab" id="tabPath" role="tab"
+                data-side-tab="path" aria-selected="false" aria-controls="panePath" tabindex="-1">路径</button>
+        <button type="button" class="side-tab" id="tabTerm" role="tab"
+                data-side-tab="term" aria-selected="false" aria-controls="paneTerm" tabindex="-1">终端<i class="tab-dot" id="termDot" hidden></i></button>
+      </div>
+
+      <div class="side-panes" id="sidePanes">
+        <div class="side-pane is-active" id="paneOverview" role="tabpanel"
+             aria-labelledby="tabOverview" data-side-pane="overview">
+          <section class="panel-block">
+            <h2 class="block-title">拓扑概览</h2>
+            <div class="metric-row"><span class="k">交换机</span><span class="v" id="swCount">—</span></div>
+            <div class="metric-row"><span class="k">主机</span><span class="v" id="hostCount">—</span></div>
+            <div class="metric-row"><span class="k">物理链路</span><span class="v" id="linkCount">—</span></div>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">运行状态</h2>
+            <div class="ds-list" id="dockStatus">
+              <span class="ds" id="dsRyu"><i></i>Ryu</span>
+              <span class="ds" id="dsAgent"><i></i>Agent</span>
+              <span class="ds" id="dsSpec">spec —</span>
+              <span class="ds" id="dsJobs">空闲</span>
+            </div>
+            <div class="ctl-buttons">
+              <button type="button" class="ctl-btn" id="layoutReset" title="清除手动位置，回到拓扑坐标">重置布局</button>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">实时吞吐</h2>
+            <div class="live-readout">
+              <span class="live-value" id="thrValue">—</span>
+              <span class="live-unit">Mbps</span>
+            </div>
+            <div class="metric-row"><span class="k">接收 RX</span><span class="v" id="rxValue">—</span></div>
+            <div class="metric-row"><span class="k">发送 TX</span><span class="v" id="txValue">—</span></div>
+            <div class="metric-row"><span class="k">活跃链路</span><span class="v" id="activeValue">—</span></div>
+            <div class="spark-wrap">
+              <svg viewBox="0 0 240 52" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" style="stop-color: var(--secondary); stop-opacity: .30"/>
+                    <stop offset="100%" style="stop-color: var(--secondary); stop-opacity: 0"/>
+                  </linearGradient>
+                </defs>
+                <path class="spark-area" id="sparkArea" d=""/>
+                <path class="spark-line" id="sparkLine" d=""/>
+                <circle class="spark-dot" id="sparkDot" cx="0" cy="52" r="2.4"/>
+              </svg>
+            </div>
+            <div class="spark-cap"><span>近 48s</span><span id="sparkNow">0.0</span></div>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">图例</h2>
+            <div class="legend">
+              <span class="legend-item"><i class="switch-swatch"></i>交换机节点</span>
+              <span class="legend-item"><i class="host-swatch"></i>主机节点</span>
+              <span class="legend-item"><i class="line-swatch"></i>空闲链路</span>
+            </div>
+            <div class="legend-mode" role="group" aria-label="链路着色依据">
+              <button type="button" class="legend-mode-btn is-active" id="colorModeRate">按流量</button>
+              <button type="button" class="legend-mode-btn" id="colorModeUtil">按利用率</button>
+            </div>
+            <div class="ramp-wrap" id="rateRamp">
+              <span class="ramp" aria-hidden="true"></span>
+              <span class="ramp-scale"><span>0</span><span>100 Kbps</span><span>1 Mbps</span><span>5 Mbps</span><span>10 Mbps</span></span>
+            </div>
+            <div class="util-ramp" id="utilRamp" hidden>
+              <span class="util-tier"><i class="util-idle"></i>≈0% 灰</span>
+              <span class="util-tier"><i class="util-low"></i>0–40%</span>
+              <span class="util-tier"><i class="util-mid"></i>40–80%</span>
+              <span class="util-tier"><i class="util-high"></i>80–100%</span>
+              <span class="util-tier"><i class="util-over"></i>&gt;100% 超卖</span>
+            </div>
+            <p class="util-stamp" id="utilStamp">—</p>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">采样说明</h2>
+            <p class="mode-note" id="modeNote">以 2 秒为周期采样流表增量，颜色随真实速率变化；点击节点看流表，点击链路看链路参数。</p>
+          </section>
+        </div>
+
+        <div class="side-pane" id="paneTraffic" role="tabpanel"
+             aria-labelledby="tabTraffic" data-side-pane="traffic" hidden>
+          <section class="panel-block">
+            <h2 class="block-title">P3 实时流量</h2>
+            <div class="p3-status-line">
+              <span class="p3-dot" id="p3StatusDot"></span>
+              <span id="p3StatusText">等待校验…</span>
+            </div>
+            <div class="metric-row"><span class="k">策略</span><span class="v" id="p3Strategy">—</span></div>
+            <div class="metric-row"><span class="k">源/目</span><span class="v" id="p3Pair">—</span></div>
+            <div class="metric-row"><span class="k">活跃流</span><span class="v" id="p3Active">0</span></div>
+            <div class="metric-row" title="启动 / 完成 / 跳过"><span class="k">累计流</span><span class="v" id="p3Totals">— / — / —</span></div>
+            <div class="metric-row"><span class="k">运行时长</span><span class="v" id="p3Elapsed">—</span></div>
+            <div class="metric-row"><span class="k">当前参数</span><span class="v" id="p3Applied">—</span></div>
+            <div class="metric-row"><span class="k">采集</span><span class="v" id="p3Capture">—</span></div>
+            <p class="ctl-range-hint" id="p3ReadyReason">正在读取 P3 校验结果…</p>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">路由策略</h2>
+            <div class="p3-strategy-row">
+              <select id="p3StrategySelect" aria-label="P3 路由策略">
+                <option value="spf">SPF（最短路径）</option>
+                <option value="mst">MST（生成树）</option>
+                <option value="custom">Custom（剩余带宽）</option>
+              </select>
+              <button type="button" class="ctl-btn primary" id="p3StrategyApply">切换</button>
+            </div>
+            <p class="ctl-range-hint" id="p3StrategyMsg">只影响之后的新流；已建立的流不会重排。</p>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">压测参数</h2>
+            <div class="p3-slider-row">
+              <label class="ctl-field">单流速率
+                <input id="p3RateNum" type="number" min="1" max="10" step="0.5" value="5" aria-label="单流速率 Mbps">
+                <span class="ctl-unit">Mbps</span>
+              </label>
+              <input id="p3Rate" type="range" min="1" max="10" step="0.5" value="5" aria-label="单流速率滑杆">
+            </div>
+            <div class="p3-slider-row">
+              <label class="ctl-field">并发流数
+                <input id="p3FlowsNum" type="number" min="1" max="30" step="1" value="10" aria-label="并发流数">
+                <span class="ctl-unit">条</span>
+              </label>
+              <input id="p3Flows" type="range" min="1" max="30" step="1" value="10" aria-label="并发流数滑杆">
+            </div>
+            <div class="p3-capture-row">
+              <label class="ctl-field">负载标签
+                <select id="p3LoadLabel" aria-label="采集负载标签">
+                  <option value="heavy">重载</option>
+                  <option value="light">轻载</option>
+                  <option value="custom">自定义</option>
+                </select>
+              </label>
+              <label class="ctl-field">备注
+                <input id="p3LoadNote" type="text" maxlength="80"
+                       placeholder="可选，写入采集元数据" aria-label="采集备注">
+              </label>
+            </div>
+            <p class="ctl-range-hint">单流 1–10 Mbps（默认 5） · 并发 1–30（默认 10） · 源/目取「测试」页签当前选择 · 10 Mbps 链路上高负载告警属正常</p>
+            <p class="p3-notice" id="p3Notice" hidden></p>
+            <div class="ctl-buttons">
+              <button type="button" class="ctl-btn primary" id="p3Start" disabled>启动压测</button>
+              <button type="button" class="ctl-btn" id="p3Stop" disabled>停止压测</button>
+              <button type="button" class="ctl-btn" id="p3Restart" disabled>重新启动</button>
+            </div>
+            <p class="ctl-range-hint" id="p3LastError"></p>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">利用率趋势</h2>
+            <div id="p3Chart" class="p3-chart" aria-label="最大/平均利用率折线图"></div>
+            <p class="ctl-range-hint" id="p3ChartNote">等待实时指标…</p>
+          </section>
+        </div>
+
+        <div class="side-pane" id="paneSpecs" role="tabpanel"
+             aria-labelledby="tabSpecs" data-side-pane="specs" hidden>
+          <section class="panel-block">
+            <h2 class="block-title">文件库位置</h2>
+            <div class="spec-path-row">
+              <code class="spec-path-value" id="specDirPath">—</code>
+              <button type="button" class="ctl-btn" id="specCopyDir" title="复制完整路径">复制路径</button>
+            </div>
+            <div class="spec-meta-line"><span>当前生效</span><code id="specActivePath">—</code></div>
+            <div class="spec-meta-line"><span>启动基线</span><code id="specBaselinePath">—</code></div>
+            <p class="mode-note">文件库只读写这个目录；新增文件不会覆盖已有文件。当前生效文件与启动基线不可删除，其余文件删除前需二次确认。</p>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">文件 <span class="spec-count" id="specCount">—</span></h2>
+            <div class="ctl-buttons">
+              <button type="button" class="ctl-btn" id="specRefresh">刷新</button>
+              <button type="button" class="ctl-btn primary" id="specUploadBtn">上传 JSON</button>
+              <input type="file" id="specUploadInput" accept="application/json,.json" hidden>
+            </div>
+            <div class="spec-list" id="specList" role="listbox" aria-label="拓扑文件列表"></div>
+            <p class="mode-note" id="specListEmpty" hidden>文件库为空。</p>
+          </section>
+
+          <section class="panel-block">
+            <h2 class="block-title">文件详情</h2>
+            <div class="spec-detail" id="specDetail" aria-live="polite">选择上方文件查看详情。</div>
+            <div class="ctl-buttons">
+              <button type="button" class="ctl-btn primary" id="specApplyBtn" disabled>应用至 Mininet</button>
+              <button type="button" class="ctl-btn" id="specLoadBtn" disabled>载入编辑器</button>
+              <button type="button" class="ctl-btn" id="specDownloadBtn" disabled>下载</button>
+              <button type="button" class="ctl-btn" id="specCopyBtn" disabled>复制</button>
+              <button type="button" class="ctl-btn danger" id="specDeleteBtn" disabled>删除</button>
+            </div>
+            <p class="mode-note" id="specDeleteReason" hidden></p>
+            <p class="ctl-result" id="specStatus" aria-live="polite"></p>
+          </section>
+        </div>
+
+        <div class="side-pane" id="paneTest" role="tabpanel"
+             aria-labelledby="tabTest" data-side-pane="test" hidden>
+          <section class="panel-block ctl-card" id="testCard">
+            <h2 class="block-title">主机测试</h2>
+            <div class="ctl-fields">
+              <label class="ctl-field">源
+                <select id="pingSrc" aria-label="源主机">
+                  <option value="h1">h1</option><option value="h2">h2</option>
+                  <option value="h3">h3</option><option value="h4">h4</option>
+                </select>
+              </label>
+              <span class="ctl-arrow">→</span>
+              <label class="ctl-field">目的
+                <select id="pingDst" aria-label="目的主机">
+                  <option value="h1">h1</option><option value="h2">h2</option>
+                  <option value="h3">h3</option><option value="h4" selected>h4</option>
+                </select>
+              </label>
+              <label class="ctl-field">载荷
+                <input id="testSize" type="number" min="8" max="65000" step="1" value="56" aria-label="载荷">
+                <select id="testSizeUnit" aria-label="载荷单位">
+                  <option value="b" selected>B</option>
+                  <option value="kb">KB</option>
+                </select>
+              </label>
+              <label class="ctl-field">包数
+                <input id="testCount" type="number" min="1" max="100" step="1" value="4" aria-label="包数">
+              </label>
+              <label class="ctl-field">间隔
+                <input id="testInterval" type="number" min="0.2" max="10" step="0.1" value="0.2" aria-label="发送间隔秒">
+                <span class="ctl-unit">s</span>
+              </label>
+              <label class="ctl-field">时长
+                <input id="testDuration" type="number" min="1" max="60" step="1" value="10" aria-label="PingAll/UDP 时长秒">
+                <span class="ctl-unit">s</span>
+              </label>
+            </div>
+            <p class="ctl-range-hint" id="testRangeHint">
+              范围：载荷 8–65000 B（0.008–63.477 KB） · 包数 1–100（PingAll ≤20） ·
+              间隔 0.2–10 s · 时长 1–60 s（PingAll/UDP）
+            </p>
+            <div class="ctl-buttons">
+              <button type="button" class="ctl-btn primary" id="pingOnce">单次 Ping</button>
+              <button type="button" class="ctl-btn" id="pingStart">持续 Ping</button>
+              <button type="button" class="ctl-btn" id="pingStop" disabled>停止 Ping</button>
+              <button type="button" class="ctl-btn" id="pingAll">PingAll</button>
+              <button type="button" class="ctl-btn" id="pingAllStop" disabled>停止 PingAll</button>
+              <button type="button" class="ctl-btn" id="udpStart">UDP 单向</button>
+              <button type="button" class="ctl-btn" id="udpStop" disabled>停止 UDP</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="side-pane" id="panePath" role="tabpanel"
+             aria-labelledby="tabPath" data-side-pane="path" hidden>
+          <section class="panel-block ctl-card" id="pathCard">
+            <h2 class="block-title">路径</h2>
+            <div class="ctl-fields">
+              <label class="ctl-field">模式
+                <select id="pathMode" aria-label="路径算法">
+                  <option value="bfs">BFS 最短</option>
+                  <option value="dfs">DFS 最长</option>
+                </select>
+              </label>
+              <label class="ctl-check"><input type="checkbox" id="pathBidi" checked>同时下发反向路径</label>
+            </div>
+            <div class="ctl-buttons">
+              <button type="button" class="ctl-btn" id="pathCompute">计算路径</button>
+              <button type="button" class="ctl-btn primary" id="pathApply">应用路径</button>
+              <button type="button" class="ctl-btn" id="pathClear">清除路径</button>
+            </div>
+            <div class="ctl-result" id="pathResult">尚未计算路径。</div>
+          </section>
+        </div>
+
+        <div class="side-pane" id="paneTerm" role="tabpanel"
+             aria-labelledby="tabTerm" data-side-pane="term" hidden>
+          <section class="panel-block ctl-card" id="terminalCard">
+            <h2 class="block-title">运行终端</h2>
+            <div class="term-head">
+              <span class="term-title" id="termTitle">运行终端 · h1 → h4</span>
+              <span class="term-live">LIVE</span>
+            </div>
+            <div class="term-body" id="termBody"></div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="sidebar-foot">
+        <span>真实数据 · Ryu + Mininet</span>
+        <span class="mono">/api/topology · /api/flows</span>
+      </footer>
+    </aside>
+
+    <div class="sidebar-resizer" id="sidebarResizer" role="separator"
+         aria-orientation="vertical" aria-label="调整侧栏宽度" tabindex="0"
+         title="拖动调整侧栏宽度（双击复位）"></div>
+
+    <section class="stage" id="stage">
+      <div id="topology"></div>
+      <canvas id="pingFx" aria-hidden="true"></canvas>
+      <div class="edge-tip" id="edgeTip" hidden></div>
+
+      <div class="stage-chips">
+        <span class="chip mode-chip"><i class="dot"></i><span id="modeChipText">实时流量 · 每 2s 轮询</span></span>
+        <span class="chip ghost" id="topoChip">等待拓扑…</span>
+      </div>
+
+      <aside class="inspector glass tilt" id="nodeInspector" aria-live="polite">
+        <header class="insp-head">
+          <div>
+            <span class="insp-kind" id="inspKind">交换机节点</span>
+            <strong class="insp-name" id="inspName">s1</strong>
+          </div>
+          <div class="insp-actions">
+            <button class="insp-btn" id="flowRefresh" type="button" title="刷新流表" aria-label="刷新流表">↻</button>
+            <button class="insp-btn" id="inspClose" type="button" title="关闭" aria-label="关闭">×</button>
+          </div>
+        </header>
+        <dl class="insp-summary">
+          <div><dt>DPID</dt><dd id="inspDpid">—</dd></div>
+          <div><dt>端口 / 度</dt><dd id="inspPorts">—</dd></div>
+          <div><dt>实时速率</dt><dd id="inspRate">—</dd></div>
+          <div><dt>RX / TX</dt><dd id="inspRxTx">—</dd></div>
+          <div><dt>链路利用率</dt><dd id="inspUtil">—</dd></div>
+          <div><dt>链路指标</dt><dd id="inspLinkInfo">—</dd></div>
+        </dl>
+        <div class="flow-wrap" id="flowWrap">
+          <table class="flow-table">
+            <thead>
+              <tr><th>Pri</th><th>Match</th><th>Actions</th><th>Pkt</th><th>Bytes</th></tr>
+            </thead>
+            <tbody id="flowRows"></tbody>
+          </table>
+          <p class="flow-empty" id="flowEmpty" hidden></p>
+        </div>
+        <footer class="insp-foot">
+          <span class="flow-meta" id="flowMeta">—</span>
+          <span class="flow-meta">Ryu 实时</span>
+        </footer>
+      </aside>
+
+      <div class="edge-pop glass tilt" id="edgePopover" role="dialog" aria-label="链路详情">
+        <header class="ep-head">
+          <div>
+            <span class="ep-kind">物理链路</span>
+            <strong id="epTitle">s1 ⇄ s2</strong>
+          </div>
+          <button class="insp-btn" id="epClose" type="button" title="关闭" aria-label="关闭">×</button>
+        </header>
+        <p class="ep-ports" id="epPorts">—</p>
+        <dl class="ep-list">
+          <div><dt>带宽</dt><dd id="epBw">—</dd></div>
+          <div><dt>延迟</dt><dd id="epDelay">—</dd></div>
+          <div><dt>丢包率</dt><dd id="epLoss">—</dd></div>
+          <div><dt>权重（静态）</dt><dd id="epCost">—</dd></div>
+          <div><dt>利用率 / 容量</dt><dd id="epUtil">—</dd></div>
+          <div><dt>RX / TX</dt><dd id="epRxTx">—</dd></div>
+          <div><dt>实时速率</dt><dd id="epRate">—</dd></div>
+        </dl>
+        <div class="ep-badges">
+          <span class="badge" id="epMst">MST</span>
+          <span class="badge ok" id="epState">正常</span>
+        </div>
+      </div>
+
+      <aside class="editor-panel glass" id="editorPanel" hidden aria-label="拓扑编辑器">
+        <header class="editor-panel-head" id="editorPanelHead">
+          <div class="editor-panel-title">
+            <span class="editor-panel-kind">拓扑草稿</span>
+            <strong id="edTitle">未命名</strong>
+          </div>
+          <span class="editor-dirty" id="edDirty" hidden>未保存</span>
+          <div class="editor-panel-head-actions">
+            <button type="button" id="editorCollapse" class="editor-icon-btn"
+                    aria-expanded="true"
+                    aria-controls="editorPanelTools editorPanelCommon editorTabs editorPanelPanes editorPanelFoot"
+                    title="收起为标题栏" aria-label="收起为标题栏">▾</button>
+            <button type="button" id="editorClose" class="editor-icon-btn"
+                    title="退出编辑" aria-label="退出编辑">×</button>
+          </div>
+        </header>
+
+        <div class="editor-panel-tools" id="editorPanelTools">
+          <div class="editor-tools" role="toolbar" aria-label="编辑工具">
+            <button type="button" data-tool="select" class="is-active">选择</button>
+            <button type="button" data-tool="switch">+ 交换机</button>
+            <button type="button" data-tool="host">+ 主机</button>
+            <button type="button" data-tool="link">连线</button>
+            <button type="button" data-tool="delete">删除</button>
+          </div>
+          <p class="editor-hint" id="editorHint">点击画布空白添加交换机</p>
+        </div>
+
+        <div class="editor-panel-common" id="editorPanelCommon">
+          <div class="editor-field">
+            <label for="edName">拓扑名称</label>
+            <input id="edName" type="text" maxlength="48" autocomplete="off">
+          </div>
+          <div class="editor-stats" id="edStats">—</div>
+          <p class="editor-errors" id="edErrors" hidden></p>
+          <p class="editor-note" id="edNote">草稿自动保存在浏览器本地；应用成功后才切换当前生效文件，重启服务会回到启动基线。</p>
+        </div>
+
+        <div class="editor-tabs" id="editorTabs" role="tablist" aria-label="编辑器模块">
+          <button type="button" class="editor-tab is-active" id="edTabManual"
+                  data-editor-tab="manual" role="tab" aria-selected="true"
+                  aria-controls="edPaneManual">手绘生成</button>
+          <button type="button" class="editor-tab" id="edTabModel"
+                  data-editor-tab="model" role="tab" aria-selected="false"
+                  aria-controls="edPaneModel" tabindex="-1">模型生成</button>
+          <button type="button" class="editor-tab" id="edTabAi"
+                  data-editor-tab="ai" role="tab" aria-selected="false"
+                  aria-controls="edPaneAi" tabindex="-1">AI 生成</button>
+        </div>
+
+        <div class="editor-panel-panes" id="editorPanelPanes">
+          <section class="editor-tab-pane" id="edPaneManual" data-editor-pane="manual"
+                   role="tabpanel" aria-labelledby="edTabManual">
+            <div class="editor-selection" id="edProps">
+              <p class="editor-empty">在画布上选中节点或链路以编辑属性。</p>
+            </div>
+
+            <div class="editor-block">
+              <span class="editor-label">布局</span>
+              <div class="editor-row wrap">
+                <button type="button" id="edLayoutReset">重置布局</button>
+                <button type="button" id="edLayoutForce" title="纯前端一次性计算所有节点坐标，不挂物理引擎">一键散开布局（一次性计算）</button>
+                <button type="button" id="edRoundCoords">坐标取整</button>
+              </div>
+              <p class="editor-note">拖动节点可任意摆放；选中节点或链路后，在上方属性面板改名称 / DPID / IP / MAC / 端口 / 带宽 / 延迟 / 丢包。</p>
+            </div>
+
+            <div class="editor-block">
+              <span class="editor-label">草稿文件</span>
+              <div class="editor-row wrap">
+                <input id="edLibName" type="text" maxlength="48"
+                       placeholder="文件库名称（可选，默认拓扑名）" autocomplete="off">
+                <button type="button" id="edSaveLib">保存到文件库</button>
+              </div>
+              <div class="editor-row wrap">
+                <button type="button" id="edImport">导入 JSON</button>
+                <button type="button" id="edExport">导出</button>
+                <button type="button" id="edFromLive">从当前 Mininet 导入</button>
+              </div>
+              <input type="file" id="edFile" accept="application/json,.json" hidden>
+              <p class="editor-note" id="edSourceNote">来源：未保存草稿（应用时自动另存）</p>
+            </div>
+          </section>
+
+          <section class="editor-tab-pane" id="edPaneModel" data-editor-pane="model"
+                   role="tabpanel" aria-labelledby="edTabModel" hidden>
+            <div class="editor-block">
+              <label for="edTemplate">模板</label>
+              <div class="editor-row">
+                <select id="edTemplate">
+                  <option value="grid">Grid 网格</option>
+                  <option value="ring">Ring 环形</option>
+                  <option value="star">Star 星形</option>
+                  <option value="line">Line 链形</option>
+                </select>
+              </div>
+              <div class="editor-row">
+                <label class="editor-num" for="edTplSwitches">交换机
+                  <input id="edTplSwitches" type="number" min="1" max="63" step="1" value="9">
+                </label>
+                <label class="editor-num" for="edTplHosts">主机
+                  <input id="edTplHosts" type="number" min="1" max="63" step="1" value="9">
+                </label>
+                <button type="button" id="edTemplateApply">生成</button>
+              </div>
+              <p class="editor-note" id="edTemplateNote">交换机 + 主机总数不超过 64；主机按顺序平均挂到各交换机下。</p>
+            </div>
+          </section>
+
+          <section class="editor-tab-pane" id="edPaneAi" data-editor-pane="ai"
+                   role="tabpanel" aria-labelledby="edTabAi" hidden>
+            <div class="editor-block">
+              <span class="editor-label">AI 生成（DeepSeek）</span>
+              <textarea id="aiPrompt" rows="3" placeholder="例如：3 台交换机环形，每台接 2 台主机，链路 100Mbps / 2ms / 0.1% 丢包"></textarea>
+              <div class="editor-row">
+                <button type="button" id="aiGenerate" class="ai-generate" disabled>生成草稿</button>
+                <span class="ai-status" id="aiStatus">检查配置…</span>
+              </div>
+              <p class="editor-note ai-config-hint" id="aiConfigHint" hidden>
+                配置方法：在启动终端执行
+                <code>DEEPSEEK_API_KEY=sk-... .venv/bin/python start_all.py</code>；
+                key 只从环境变量读取，不会写入页面、日志或响应。
+              </p>
+              <p class="editor-note ai-note">AI 只生成草稿，不会自动应用。生成后可在画布上继续编辑，确认无误再点「应用至 Mininet」。</p>
+            </div>
+          </section>
+        </div>
+
+        <footer class="editor-panel-foot" id="editorPanelFoot">
+          <div class="editor-foot-actions">
+            <button type="button" id="editorUndo" title="撤销 (Ctrl+Z)">撤销</button>
+            <button type="button" id="editorRedo" title="重做 (Ctrl+Shift+Z)">重做</button>
+            <button type="button" id="editorValidate">校验</button>
+            <button type="button" id="editorApply" class="primary">应用至 Mininet</button>
+          </div>
+        </footer>
+      </aside>
+
+      <dialog class="apply-dialog" id="applyDialog">
+        <form method="dialog">
+          <header class="apply-head">
+            <strong>应用拓扑至 Mininet</strong>
+            <span class="apply-warn">当前网络会被重建</span>
+          </header>
+          <div class="apply-body">
+            <p id="applySummary">—</p>
+            <p class="apply-danger">重建期间所有 Ping / PingAll / UDP 任务会被停止，现有交换机与主机全部销毁后按草稿重新创建。若构建失败，代理会尝试回滚到上一份可用拓扑。</p>
+            <label class="apply-check">
+              <input type="checkbox" id="applyConfirm">
+              我明白当前 Mininet 网络会被重建
+            </label>
+            <pre class="apply-progress" id="applyProgress" hidden></pre>
+          </div>
+          <footer class="apply-actions">
+            <button type="submit" value="cancel">取消</button>
+            <button type="button" id="applyGo" class="primary" disabled>确认应用</button>
+          </footer>
+        </form>
+      </dialog>
+
+      <dialog class="apply-dialog" id="specApplyDialog">
+        <form method="dialog">
+          <header class="apply-head">
+            <strong>从文件库应用拓扑</strong>
+            <span class="apply-warn">当前网络会被重建</span>
+          </header>
+          <div class="apply-body">
+            <p id="specApplySummary">—</p>
+            <p class="apply-danger">重建期间所有 Ping / PingAll / UDP 任务会被停止；只有重建成功后才切换当前生效文件。失败或回滚不会改动当前生效文件。</p>
+            <label class="apply-check">
+              <input type="checkbox" id="specApplyConfirm">
+              我明白当前 Mininet 网络会被重建
+            </label>
+            <pre class="apply-progress" id="specApplyProgress" hidden></pre>
+          </div>
+          <footer class="apply-actions">
+            <button type="submit" value="cancel">取消</button>
+            <button type="button" id="specApplyGo" class="primary" disabled>确认应用</button>
+          </footer>
+        </form>
+      </dialog>
+
+      <dialog class="apply-dialog" id="specDeleteDialog">
+        <form method="dialog">
+          <header class="apply-head">
+            <strong>删除拓扑文件</strong>
+            <span class="apply-warn">不可恢复</span>
+          </header>
+          <div class="apply-body">
+            <p id="specDeleteName">—</p>
+            <p class="apply-danger">删除后文件无法恢复；当前生效文件与启动基线由服务端再次校验并拒绝删除。</p>
+            <label class="apply-check">
+              <input type="checkbox" id="specDeleteConfirm">
+              我明白删除后不可恢复
+            </label>
+          </div>
+          <footer class="apply-actions">
+            <button type="submit" value="cancel">取消</button>
+            <button type="button" id="specDeleteGo" class="primary" disabled>确认删除</button>
+          </footer>
+        </form>
+      </dialog>
+    </section>
+  </main>
+
+  <section class="showcase-view" id="appShowcase" role="tabpanel"
+           aria-labelledby="appTabShowcase" hidden>
+    <header class="showcase-head glass">
+      <div class="showcase-title">
+        <span class="showcase-kicker">P3 · ALGORITHM &amp; SCENARIOS</span>
+        <strong>算法与场景展示</strong>
+      </div>
+      <label class="showcase-picker">拓扑库 · 实时共用
+        <select id="showcaseTopo" aria-label="选择展示拓扑"></select>
+      </label>
+      <span class="showcase-badge" id="showcaseBadge">离线展示 · 非实时</span>
+      <button type="button" class="ctl-btn" id="showcaseRefreshLibrary">刷新拓扑库</button>
+      <button type="button" class="ctl-btn" id="showcaseResetLayout">重置布局</button>
+      <button type="button" class="ctl-btn" id="showcaseExit">返回实时</button>
+    </header>
+
+    <nav class="showcase-tabs glass" role="tablist" aria-label="展示子页">
+      <button type="button" class="showcase-tab is-active"
+              data-showcase-tab="algorithm" role="tab" aria-selected="true">算法原理</button>
+      <button type="button" class="showcase-tab"
+              data-showcase-tab="compare" role="tab" aria-selected="false">算法对比</button>
+      <button type="button" class="showcase-tab"
+              data-showcase-tab="limitation" role="tab" aria-selected="false">局限性分析</button>
+    </nav>
+
+    <div class="showcase-body">
+      <section class="showcase-pane is-active" id="showcaseAlgorithmPane">
+        <div class="showcase-canvas-wrap">
+          <div id="showcaseCanvas" class="showcase-canvas"></div>
+          <div class="showcase-legend" id="showcaseLegend" hidden></div>
+          <div class="showcase-tip" id="showcaseTip" hidden></div>
+          <aside class="showcase-inspector glass" id="showcaseInspector" hidden
+                 aria-label="展示拓扑详情">
+            <header class="showcase-insp-head">
+              <div>
+                <span id="showcaseInspKind">节点</span>
+                <strong id="showcaseInspTitle">—</strong>
+              </div>
+              <button type="button" id="showcaseInspClose"
+                      aria-label="关闭详情">×</button>
+            </header>
+            <dl class="showcase-insp-body" id="showcaseInspBody"></dl>
+          </aside>
+          <div class="showcase-canvas-note" id="showcaseCanvasNote">选择拓扑后显示</div>
+        </div>
+        <aside class="showcase-info glass">
+          <div class="algo-head">
+            <h3>算法原理</h3>
+            <span class="algo-state" id="showcaseAlgoState">待播放</span>
+          </div>
+
+          <div class="algo-picker" role="tablist" aria-label="选择演示算法">
+            <button type="button" class="algo-btn is-active" data-algo="spf"
+                    role="tab" aria-selected="true">SPF</button>
+            <button type="button" class="algo-btn" data-algo="mst"
+                    role="tab" aria-selected="false">MST</button>
+            <button type="button" class="algo-btn" data-algo="custom"
+                    role="tab" aria-selected="false">CUSTOM</button>
+          </div>
+
+          <div class="algo-controls">
+            <button type="button" class="algo-btn algo-play" id="showcasePlay">播放</button>
+            <button type="button" class="algo-btn" id="showcaseStepBtn">单步</button>
+            <button type="button" class="algo-btn" id="showcaseReplay">重播</button>
+            <label class="algo-speed">速度
+              <select id="showcaseSpeed" aria-label="动画速度">
+                <option value="1">1x</option>
+                <option value="2">2x</option>
+                <option value="4">4x</option>
+              </select>
+            </label>
+          </div>
+          <label class="algo-load" id="showcaseLoadWrap" hidden>负载数据
+            <select id="showcaseLoad" aria-label="选择历史负载"></select>
+          </label>
+          <div class="algo-flows" id="showcaseFlowTabs" hidden>
+            <button type="button" class="algo-btn" data-flow="0">流 1</button>
+            <button type="button" class="algo-btn" data-flow="1">流 2</button>
+            <button type="button" class="algo-btn" data-flow="2">流 3</button>
+          </div>
+
+          <section class="algo-card" id="showcaseKnowledge">
+            <h4 id="algoCardTitle">SPF · Dijkstra 最短路径</h4>
+            <p id="algoCardSummary">—</p>
+            <dl class="algo-facts">
+              <div><dt>复杂度</dt><dd id="algoCardComplexity">—</dd></div>
+              <div><dt>优点</dt><dd id="algoCardPros">—</dd></div>
+              <div><dt>局限</dt><dd id="algoCardCons">—</dd></div>
+            </dl>
+          </section>
+
+          <p class="algo-step" id="showcaseStep">选择拓扑后点击播放。</p>
+          <p class="algo-model" id="showcaseModel">—</p>
+          <div class="algo-trace" id="showcaseTrace"></div>
+
+          <div class="algo-metrics">
+            <div class="metric-row"><span class="k">交换机</span><span class="v" id="showcaseSwitches">—</span></div>
+            <div class="metric-row"><span class="k">主机</span><span class="v" id="showcaseHosts">—</span></div>
+            <div class="metric-row"><span class="k">链路</span><span class="v" id="showcaseLinks">—</span></div>
+            <div class="metric-row"><span class="k">演示端点</span><span class="v" id="showcaseEndpoints">—</span></div>
+            <div class="metric-row"><span class="k">历史数据</span><span class="v" id="showcaseHistory">—</span></div>
+          </div>
+          <p class="showcase-note" id="showcaseNote">—</p>
+          <p class="showcase-small">算法示意动画，结果以控制器/历史数据为准。</p>
+        </aside>
+      </section>
+
+      <section class="showcase-pane" id="showcaseComparePane" hidden>
+        <div class="compare-head glass">
+          <div class="compare-title">
+            <span class="showcase-kicker">本机实测采集 · 非实时</span>
+            <strong>算法对比</strong>
+          </div>
+          <label class="showcase-picker compare-topology">采集拓扑
+            <select id="compareTopology" aria-label="选择有采集数据的拓扑"></select>
+          </label>
+          <div class="compare-strategies" id="compareStrategies">
+            <label><input type="checkbox" value="spf" checked> SPF</label>
+            <label><input type="checkbox" value="custom" checked> CUSTOM</label>
+            <label><input type="checkbox" value="mst"> MST</label>
+          </div>
+          <button type="button" class="ctl-btn" id="compareRefresh">刷新采集</button>
+        </div>
+        <div class="compare-grid">
+          <div class="compare-card glass">
+            <div class="compare-card-head">
+              <h3>利用率</h3>
+              <span>峰值最大 / 活跃链路峰值平均 · 空白=未采集</span>
+            </div>
+            <div class="compare-chart" id="compareUtilChart"></div>
+          </div>
+        </div>
+        <div class="compare-runs glass">
+          <div class="compare-runs-head">
+            <h3>数据来源</h3>
+            <span class="showcase-small" id="showcaseCompareState">—</span>
+          </div>
+          <div class="compare-runs-body" id="compareRuns"></div>
+        </div>
+      </section>
+
+      <section class="showcase-pane" id="showcaseLimitationPane" hidden>
+        <div class="limit-head glass">
+          <div class="compare-title">
+            <span class="showcase-kicker">P3 算法推演 · 非实测</span>
+            <strong>局限性分析</strong>
+          </div>
+          <label class="showcase-picker limit-scenario-picker">分析场景
+            <select id="limitScenario" aria-label="选择局限性分析场景"></select>
+          </label>
+          <span class="showcase-small" id="limitSource">—</span>
+        </div>
+        <div class="limit-body">
+          <div class="showcase-canvas-wrap">
+            <div id="limitCanvas" class="showcase-canvas"></div>
+            <div class="showcase-canvas-note" id="limitNote">暂无分析数据</div>
+          </div>
+          <aside class="showcase-info glass limit-side">
+            <h3>局限性说明</h3>
+            <section class="algo-card" id="limitKnowledge">
+              <h4 id="limitKnowledgeTitle">CUSTOM 的局限</h4>
+              <p id="limitKnowledgeSummary">—</p>
+              <dl class="algo-facts" id="limitKnowledgeFacts"></dl>
+              <table class="limit-compare" id="limitComparison"></table>
+            </section>
+            <div class="algo-picker limit-strategies" id="limitStrategies"
+                 role="tablist" aria-label="选择分析算法">
+              <button type="button" class="algo-btn" data-limit-strategy="spf"
+                      role="tab" aria-selected="false">SPF</button>
+              <button type="button" class="algo-btn" data-limit-strategy="mst"
+                      role="tab" aria-selected="false">MST</button>
+              <button type="button" class="algo-btn is-active"
+                      data-limit-strategy="custom" role="tab"
+                      aria-selected="true">CUSTOM</button>
+            </div>
+            <div class="algo-flows limit-flows" id="limitFlowTabs"
+                 role="tablist" aria-label="选择流步骤"></div>
+            <div class="limit-controls">
+              <button type="button" class="ctl-btn" id="limitPlay">播放</button>
+              <button type="button" class="ctl-btn" id="limitReplay">重播</button>
+            </div>
+            <div class="metric-row"><span class="k">步骤</span><span class="v" id="limitT">—</span></div>
+            <div class="metric-row"><span class="k">当前流</span><span class="v" id="limitSources">—</span></div>
+            <div class="metric-row"><span class="k">路径</span><span class="v" id="limitPath">—</span></div>
+            <div class="metric-row"><span class="k">max 利用率</span><span class="v" id="limitMax">—</span></div>
+            <div class="metric-row"><span class="k">avg 利用率</span><span class="v" id="limitAvg">—</span></div>
+            <div class="metric-row"><span class="k">活跃流</span><span class="v" id="limitActive">—</span></div>
+            <div class="metric-row"><span class="k">超卖</span><span class="v" id="limitOvercommit">—</span></div>
+            <div class="metric-row"><span class="k">场景瓶颈</span><span class="v" id="limitBottleneck">—</span></div>
+            <p class="showcase-small" id="limitMc">—</p>
+            <p class="showcase-small">数据来源：P3 residual.py / spf.py / mst.py 逐流推演，非实测利用率。</p>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
+
+<script src="/static/vendor/vis-network.min.js"></script>
+<script src="/static/vendor/echarts.min.js"></script>
+<script type="module" src="/static/js/app.js"></script>
+<script type="module" src="/static/js/editor.js"></script>
+<script type="module" src="/static/js/library.js"></script>
+<script type="module" src="/static/js/p3ui.js"></script>
+<script type="module" src="/static/js/showcase.js"></script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+{
+  "flows": [
+    {
+      "dst": "h3",
+      "duration_s": 6.875,
+      "id": "tr00001",
+      "rate_mbps": 7.88,
+      "src": "h4",
+      "t": 0.132
+    },
+    {
+      "dst": "h4",
+      "duration_s": 1.67,
+      "id": "tr00002",
+      "rate_mbps": 9.741,
+      "src": "h2",
+      "t": 1.283
+    },
+    {
+      "dst": "h2",
+      "duration_s": 2.489,
+      "id": "tr00003",
+      "rate_mbps": 7.265,
+      "src": "h4",
+      "t": 5.062
+    },
+    {
+      "dst": "h4",
+      "duration_s": 24.96,
+      "id": "tr00004",
+      "rate_mbps": 8.604,
+      "src": "h2",
+      "t": 6.276
+    },
+    {
+      "dst": "h2",
+      "duration_s": 13.234,
+      "id": "tr00005",
+      "rate_mbps": 7.984,
+      "src": "h4",
+      "t": 7.28
+    },
+    {
+      "dst": "h1",
+      "duration_s": 22.698,
+      "id": "tr00006",
+      "rate_mbps": 5.116,
+      "src": "h3",
+      "t": 9.325
+    },
+    {
+      "dst": "h3",
+      "duration_s": 2.481,
+      "id": "tr00007",
+      "rate_mbps": 1.667,
+      "src": "h2",
+      "t": 11.338
+    },
+    {
+      "dst": "h3",
+      "duration_s": 25.856,
+      "id": "tr00008",
+      "rate_mbps": 4.006,
+      "src": "h2",
+      "t": 11.578
+    },
+    {
+      "dst": "h2",
+      "duration_s": 4.714,
+      "id": "tr00009",
+      "rate_mbps": 2.586,
+      "src": "h4",
+      "t": 11.88
+    },
+    {
+      "dst": "h1",
+      "duration_s": 1.629,
+      "id": "tr00010",
+      "rate_mbps": 2.619,
+      "src": "h2",
+      "t": 12.495
+    },
+    {
+      "dst": "h2",
+      "duration_s": 31.56,
+      "id": "tr00011",
+      "rate_mbps": 4.516,
+      "src": "h4",
+      "t": 13.793
+    },
+    {
+      "dst": "h4",
+      "duration_s": 15.376,
+      "id": "tr00012",
+      "rate_mbps": 7.865,
+      "src": "h3",
+      "t": 14.119
+    },
+    {
+      "dst": "h2",
+      "duration_s": 3.879,
+      "id": "tr00013",
+      "rate_mbps": 9.363,
+      "src": "h4",
+      "t": 20.425
+    },
+    {
+      "dst": "h1",
+      "duration_s": 7.307,
+      "id": "tr00014",
+      "rate_mbps": 7.897,
+      "src": "h4",
+      "t": 23.653
+    },
+    {
+      "dst": "h2",
+      "duration_s": 28.356,
+      "id": "tr00015",
+      "rate_mbps": 6.383,
+      "src": "h4",
+      "t": 24.239
+    },
+    {
+      "dst": "h2",
+      "duration_s": 5.661,
+      "id": "tr00016",
+      "rate_mbps": 2.719,
+      "src": "h4",
+      "t": 26.414
+    },
+    {
+      "dst": "h1",
+      "duration_s": 6.939,
+      "id": "tr00017",
+      "rate_mbps": 9.148,
+      "src": "h4",
+      "t": 29.782
+    },
+    {
+      "dst": "h2",
+      "duration_s": 23.617,
+      "id": "tr00018",
+      "rate_mbps": 2.55,
+      "src": "h3",
+      "t": 31.314
+    },
+    {
+      "dst": "h3",
+      "duration_s": 1.243,
+      "id": "tr00019",
+      "rate_mbps": 4.95,
+      "src": "h2",
+      "t": 31.546
+    },
+    {
+      "dst": "h1",
+      "duration_s": 13.481,
+      "id": "tr00020",
+      "rate_mbps": 5.669,
+      "src": "h4",
+      "t": 34.088
+    },
+    {
+      "dst": "h4",
+      "duration_s": 18.765,
+      "id": "tr00021",
+      "rate_mbps": 9.792,
+      "src": "h3",
+      "t": 35.506
+    },
+    {
+      "dst": "h3",
+      "duration_s": 0.29,
+      "id": "tr00022",
+      "rate_mbps": 8.93,
+      "src": "h1",
+      "t": 36.701
+    },
+    {
+      "dst": "h2",
+      "duration_s": 0.593,
+      "id": "tr00023",
+      "rate_mbps": 9.344,
+      "src": "h4",
+      "t": 37.613
+    },
+    {
+      "dst": "h1",
+      "duration_s": 1.082,
+      "id": "tr00024",
+      "rate_mbps": 8.264,
+      "src": "h3",
+      "t": 41.565
+    },
+    {
+      "dst": "h2",
+      "duration_s": 12.78,
+      "id": "tr00025",
+      "rate_mbps": 6.664,
+      "src": "h4",
+      "t": 42.901
+    },
+    {
+      "dst": "h2",
+      "duration_s": 3.504,
+      "id": "tr00026",
+      "rate_mbps": 2.787,
+      "src": "h1",
+      "t": 44.526
+    },
+    {
+      "dst": "h3",
+      "duration_s": 8.137,
+      "id": "tr00027",
+      "rate_mbps": 3.726,
+      "src": "h1",
+      "t": 45.462
+    },
+    {
+      "dst": "h2",
+      "duration_s": 1.926,
+      "id": "tr00028",
+      "rate_mbps": 2.472,
+      "src": "h3",
+      "t": 47.619
+    },
+    {
+      "dst": "h1",
+      "duration_s": 15.51,
+      "id": "tr00029",
+      "rate_mbps": 7.513,
+      "src": "h3",
+      "t": 48.566
+    },
+    {
+      "dst": "h3",
+      "duration_s": 3.567,
+      "id": "tr00030",
+      "rate_mbps": 3.261,
+      "src": "h1",
+      "t": 48.628
+    }
+  ],
+  "profile": "small",
+  "seed": 20261114
+}

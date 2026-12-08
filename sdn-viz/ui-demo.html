@@ -1,0 +1,3501 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>窗纱拓扑 · SDN 可视化 UI 概念稿</title>
+<style>
+/* ================================================================== *
+ *  窗纱拓扑 · 视觉概念稿
+ *  主题 A：窗纱香灰（紫 / 青 / 灰） · 主题 B：远山素影（蓝 / 米白 / 灰）
+ *  所有面板为悬浮毛玻璃，vis 画布透明，流体渐变从背后透出。
+ * ================================================================== */
+
+:root {
+  /* --- 主题 A：窗纱香灰 --- */
+  --primary: #B6A9C8;
+  --secondary: #9DBFC3;
+  --accent: #A09BC3;
+  --bg-base: #F4F5F6;
+  --surface-glass: rgba(255, 255, 255, 0.45);
+  --text-main: #333333;
+  --text-muted: #666666;
+
+  /* --- 主题 B：远山素影 --- */
+  --alt-primary: #A8BEDF;
+  --alt-secondary: #C7D5E8;
+  --alt-accent: #D8C9BA;
+  --alt-bg: #EFE4D4;
+
+  /* --- 派生 token --- */
+  --glass-border: rgba(255, 255, 255, 0.60);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+  --glass-shadow-hover: 0 14px 40px rgba(0, 0, 0, 0.09);
+  --line: rgba(51, 51, 51, 0.09);
+  --line-strong: rgba(51, 51, 51, 0.16);
+  --panel-strong: rgba(255, 255, 255, 0.64);
+  --glider: rgba(255, 255, 255, 0.82);
+  --path-fwd: #5D9FBD;      /* 去程青蓝 */
+  --path-ret: #7CA98F;      /* 回程灰绿 */
+  --glow: rgba(160, 155, 195, 0.34);
+  --mesh-1: rgba(182, 169, 200, 0.72);
+  --mesh-2: rgba(157, 191, 195, 0.64);
+  --mesh-3: rgba(160, 155, 195, 0.58);
+  --radius: 16px;
+  --ease: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --sans: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", serif;
+  --mono: "DejaVu Sans Mono", "Noto Sans Mono", "SFMono-Regular", monospace;
+  color-scheme: light;
+}
+
+:root[data-theme="b"] {
+  --primary: var(--alt-primary);
+  --secondary: var(--alt-secondary);
+  --accent: var(--alt-accent);
+  --bg-base: var(--alt-bg);
+  --mesh-1: rgba(168, 190, 223, 0.70);
+  --mesh-2: rgba(199, 213, 232, 0.62);
+  --mesh-3: rgba(216, 201, 186, 0.58);
+  --glow: rgba(168, 190, 223, 0.34);
+}
+
+/* --- 深色模式：跟随系统，也允许右上角手动锁定 --- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-dark="false"]) {
+    --bg-base: #14151A;
+    --surface-glass: rgba(28, 30, 38, 0.42);
+    --text-main: #E9EAF0;
+    --text-muted: #9DA0AC;
+    --glass-border: rgba(255, 255, 255, 0.13);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    --glass-shadow-hover: 0 14px 44px rgba(0, 0, 0, 0.48);
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --panel-strong: rgba(38, 40, 50, 0.62);
+    --glider: rgba(255, 255, 255, 0.14);
+    --path-fwd: #7CC4D8;
+    --path-ret: #93C9A8;
+    --glow: rgba(140, 128, 178, 0.34);
+    --mesh-1: rgba(126, 110, 160, 0.34);
+    --mesh-2: rgba(72, 122, 128, 0.32);
+    --mesh-3: rgba(104, 96, 150, 0.34);
+    color-scheme: dark;
+  }
+}
+:root[data-dark="true"] {
+  --bg-base: #14151A;
+  --surface-glass: rgba(28, 30, 38, 0.42);
+  --text-main: #E9EAF0;
+  --text-muted: #9DA0AC;
+  --glass-border: rgba(255, 255, 255, 0.13);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --glass-shadow-hover: 0 14px 44px rgba(0, 0, 0, 0.48);
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --panel-strong: rgba(38, 40, 50, 0.62);
+  --glider: rgba(255, 255, 255, 0.14);
+  --path-fwd: #7CC4D8;
+  --path-ret: #93C9A8;
+  --glow: rgba(140, 128, 178, 0.34);
+  --mesh-1: rgba(126, 110, 160, 0.34);
+  --mesh-2: rgba(72, 122, 128, 0.32);
+  --mesh-3: rgba(104, 96, 150, 0.34);
+  color-scheme: dark;
+}
+/* 主题 B 在深色模式下改用偏冷的远山色 */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="b"]:not([data-dark="false"]) {
+    --mesh-1: rgba(104, 126, 166, 0.36);
+    --mesh-2: rgba(122, 138, 168, 0.30);
+    --mesh-3: rgba(150, 132, 108, 0.28);
+  }
+}
+:root[data-theme="b"][data-dark="true"] {
+  --mesh-1: rgba(104, 126, 166, 0.36);
+  --mesh-2: rgba(122, 138, 168, 0.30);
+  --mesh-3: rgba(150, 132, 108, 0.28);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg-base);
+  color: var(--text-main);
+  font-family: var(--sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.6s var(--ease), color 0.4s var(--ease);
+}
+
+/* ---------------- 流体渐变背景 ---------------- */
+.mesh {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  will-change: transform;
+  opacity: 0.95;
+}
+.blob-a {
+  width: 62vw; height: 62vw;
+  left: -16vw; top: -22vw;
+  background: radial-gradient(circle at 50% 50%, var(--mesh-1), transparent 68%);
+  animation: drift-a 54s var(--ease) infinite alternate;
+}
+.blob-b {
+  width: 54vw; height: 54vw;
+  right: -14vw; top: -8vw;
+  background: radial-gradient(circle at 50% 50%, var(--mesh-2), transparent 68%);
+  animation: drift-b 66s var(--ease) infinite alternate;
+}
+.blob-c {
+  width: 58vw; height: 58vw;
+  left: 22vw; bottom: -30vw;
+  background: radial-gradient(circle at 50% 50%, var(--mesh-3), transparent 70%);
+  animation: drift-c 76s var(--ease) infinite alternate;
+}
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(8vw, 7vh, 0) scale(1.12); }
+}
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to   { transform: translate3d(-7vw, 9vh, 0) scale(0.94); }
+}
+@keyframes drift-c {
+  from { transform: translate3d(0, 2vh, 0) scale(0.96); }
+  to   { transform: translate3d(-9vw, -6vh, 0) scale(1.1); }
+}
+
+/* 极细的织物噪点，让渐变有“窗纱”的材质感 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+:root[data-dark="true"] body::after { opacity: 0.05; mix-blend-mode: screen; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-dark="false"]) body::after { opacity: 0.05; mix-blend-mode: screen; }
+}
+
+/* ---------------- 布局骨架 ---------------- */
+.app {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex: 0 0 auto;
+  margin: 16px 20px 12px;
+  padding: 10px 16px;
+  min-height: 64px;
+  border-radius: 20px;
+  animation: rise 0.7s var(--ease) both;
+}
+.workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 20px 20px;
+}
+
+/* ---------------- 毛玻璃 ---------------- */
+.glass {
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius);
+  transition: background-color 0.5s var(--ease), border-color 0.5s var(--ease),
+              box-shadow 0.3s var(--ease), color 0.3s var(--ease);
+}
+
+/* ---------------- 顶栏 ---------------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, var(--primary), var(--secondary));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+              0 6px 18px color-mix(in srgb, var(--primary) 34%, transparent);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.brand:hover .brand-mark {
+  transform: translateY(-2px) rotate(-2deg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7),
+              0 10px 24px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+.brand-mark svg { width: 24px; height: 24px; display: block; }
+.brand-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brand-name {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.brand-sub {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* 模式切换 */
+.mode-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-inline: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-glass) 70%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+.mode-switch button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.3s var(--ease), transform 0.3s var(--ease);
+}
+.mode-switch button svg { width: 14px; height: 14px; }
+.mode-switch button .mode-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; opacity: 0.45;
+  transition: opacity 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.mode-switch button:hover { color: var(--text-main); }
+.mode-switch button:active { transform: scale(0.96); }
+.mode-switch button.is-active { color: var(--text-main); }
+.mode-switch button.is-active .mode-dot {
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary) 30%, transparent);
+}
+.mode-glider {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  height: calc(100% - 8px);
+  width: 112px;
+  border-radius: 999px;
+  background: var(--glider);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+  transition: transform 0.45s var(--ease), width 0.45s var(--ease),
+              background-color 0.4s var(--ease);
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.chip-btn, .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel-strong) 60%, transparent);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease),
+              background-color 0.3s var(--ease), color 0.3s var(--ease),
+              border-color 0.3s var(--ease);
+}
+.chip-btn { padding: 0 13px; }
+.icon-btn { width: 34px; padding: 0; }
+.chip-btn:hover, .icon-btn:hover {
+  transform: translateY(-2px);
+  color: var(--text-main);
+  background: var(--panel-strong);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+.chip-btn:active, .icon-btn:active { transform: scale(0.96); }
+.chip-btn b {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-main);
+}
+.icon-btn svg { width: 16px; height: 16px; display: block; }
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 10px;
+  margin-left: 2px;
+  border-left: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #7fbf9a;
+  box-shadow: 0 0 0 3px rgba(127, 191, 154, 0.16);
+  animation: breathe 3.2s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(127, 191, 154, 0.14); }
+  50%      { box-shadow: 0 0 0 6px rgba(127, 191, 154, 0.05); }
+}
+
+/* ---------------- 侧栏 ---------------- */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 5px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  animation: rise 0.75s 0.06s var(--ease) both;
+}
+.panel-block {
+  padding: 17px 20px;
+  border-top: 1px solid var(--line);
+}
+.panel-block:first-child { border-top: 0; padding-top: 19px; }
+.block-title {
+  margin: 0 0 13px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+}
+.metric-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.metric-row .k { font-size: 13px; color: var(--text-muted); }
+.metric-row .v {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* 实时吞吐读数 */
+.live-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+.live-value {
+  font-family: var(--mono);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  transition: text-shadow 0.3s var(--ease);
+}
+.live-unit {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+.is-flash { animation: number-flash 0.75s var(--ease); }
+@keyframes number-flash {
+  0%   { text-shadow: 0 0 0 transparent; }
+  25%  { text-shadow: 0 0 14px color-mix(in srgb, var(--secondary) 85%, transparent); }
+  100% { text-shadow: 0 0 0 transparent; }
+}
+.frozen-badge {
+  display: none;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--text-muted);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  vertical-align: middle;
+}
+body.mode-ping .frozen-badge { display: inline-block; }
+body.mode-ping .live-value { color: var(--text-muted); }
+
+.spark-wrap {
+  position: relative;
+  margin-top: 10px;
+  height: 52px;
+}
+.spark-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.spark-line {
+  fill: none;
+  stroke: var(--secondary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.4s var(--ease);
+}
+.spark-area { fill: url(#sparkFill); opacity: 0.5; }
+.spark-dot { fill: var(--secondary); filter: drop-shadow(0 0 4px var(--secondary)); }
+.spark-cap {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+/* 图例 */
+.legend { display: grid; gap: 9px; }
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 2px 0;
+  transition: color 0.3s var(--ease), transform 0.3s var(--ease);
+}
+.legend-item:hover { color: var(--text-main); transform: translateX(2px); }
+.switch-swatch {
+  width: 15px; height: 11px;
+  border-radius: 3px;
+  background: #fff;
+  border: 1.4px solid var(--primary);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.host-swatch {
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1.4px solid var(--primary);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.line-swatch {
+  width: 26px; height: 0;
+  border-top: 1.5px solid var(--line-strong);
+}
+.line-swatch.fwd {
+  border-top: 2.2px dashed var(--path-fwd);
+}
+.line-swatch.ret {
+  border-top: 2.2px dashed var(--path-ret);
+}
+.line-swatch.hot { border-top: 3px solid var(--secondary); }
+
+.mode-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--text-muted);
+  transition: opacity 0.3s var(--ease);
+}
+.sidebar-foot {
+  margin-top: auto;
+  padding: 15px 20px 17px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.sidebar-foot .mono { font-family: var(--mono); font-size: 9px; opacity: 0.8; }
+
+/* ---------------- 画布区 ---------------- */
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  animation: rise 0.8s 0.12s var(--ease) both;
+}
+.stage::before {
+  /* 画布边缘的极淡内轮廓，让透明画布有“投影面”的边界 */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 55%, transparent);
+  pointer-events: none;
+}
+#topology {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: transparent;
+}
+#topology .vis-network { background: transparent !important; outline: none; }
+#topology canvas { background: transparent !important; }
+
+.stage-chips {
+  position: absolute;
+  top: 17px;
+  left: 18px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-glass) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease),
+              color 0.4s var(--ease);
+}
+.chip .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--secondary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary) 24%, transparent);
+  transition: background-color 0.4s var(--ease), box-shadow 0.4s var(--ease);
+}
+body.mode-ping .chip.mode-chip .dot {
+  background: var(--path-fwd);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--path-fwd) 26%, transparent);
+}
+.chip.ghost {
+  background: transparent;
+  border-color: var(--line);
+  box-shadow: none;
+  opacity: 0.85;
+}
+.canvas-hint {
+  position: absolute;
+  left: 20px;
+  bottom: 16px;
+  z-index: 3;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* ---------------- 节点详情浮层 ---------------- */
+.node-card {
+  position: absolute;
+  top: 68px;
+  right: 18px;
+  z-index: 4;
+  width: 232px;
+  padding: 16px 18px 15px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px) scale(0.98);
+  transform-origin: top right;
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease),
+              visibility 0.3s var(--ease);
+}
+.node-card.is-open { opacity: 1; visibility: visible; transform: none; }
+.nc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.nc-kind {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+}
+.nc-close {
+  width: 24px; height: 24px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease),
+              transform 0.25s var(--ease);
+}
+.nc-close:hover { background: var(--line); color: var(--text-main); }
+.nc-close:active { transform: scale(0.9); }
+.nc-name {
+  display: block;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+}
+.nc-list { display: grid; gap: 8px; margin: 0; }
+.nc-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.nc-list dt { margin: 0; font-size: 11px; color: var(--text-muted); }
+.nc-list dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-align: right;
+  word-break: break-all;
+}
+
+/* ---------------- 转发终端 ---------------- */
+.terminal {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 4;
+  width: min(420px, calc(100% - 36px));
+  max-height: 46%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 15px;
+  overflow: hidden;
+  /* 终端要读得清，比其它面板更“实”一点，但仍保留毛玻璃透感 */
+  background: color-mix(in srgb, var(--surface-glass) 72%, var(--bg-base));
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px);
+  transition: opacity 0.45s var(--ease), transform 0.45s var(--ease),
+              visibility 0.45s var(--ease);
+}
+body.mode-ping .canvas-hint { opacity: 0; }
+body.mode-ping .terminal {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.term-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel-strong) 42%, transparent);
+}
+.term-lights { display: flex; gap: 5px; }
+.term-lights i {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.term-lights i:first-child { background: color-mix(in srgb, var(--path-fwd) 75%, transparent); }
+.term-lights i:nth-child(2) { background: color-mix(in srgb, var(--primary) 75%, transparent); }
+.term-lights i:nth-child(3) { background: color-mix(in srgb, var(--path-ret) 75%, transparent); }
+.term-title {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+.term-live {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--path-fwd);
+}
+.term-live::before {
+  content: "";
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: breathe 2s ease-in-out infinite;
+}
+.term-body {
+  padding: 11px 14px 13px;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.85;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.term-line {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  animation: term-in 0.35s var(--ease) both;
+}
+@keyframes term-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+.t-time { color: var(--text-muted); opacity: 0.7; flex: 0 0 auto; }
+.t-tag {
+  flex: 0 0 auto;
+  min-width: 30px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--path-fwd);
+}
+.t-tag.ret { color: var(--path-ret); }
+.t-tag.ok  { color: #7fbf9a; }
+.t-text { color: var(--text-main); opacity: 0.9; }
+.term-cursor {
+  display: inline-block;
+  width: 6px; height: 12px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--path-fwd);
+  opacity: 0.7;
+  animation: caret 1.1s steps(1) infinite;
+}
+@keyframes caret { 50% { opacity: 0; } }
+
+/* ---------------- 入场与响应式 ---------------- */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.panel-toggle {
+  display: none;
+  width: 34px; height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel-strong) 60%, transparent);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.panel-toggle svg { width: 16px; height: 16px; }
+
+@media (max-width: 1080px) {
+  .status { display: none; }
+  .brand-sub { display: none; }
+}
+@media (max-width: 980px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); padding: 0 12px 12px; }
+  .topbar { margin: 12px; }
+  .sidebar {
+    position: fixed;
+    top: 92px;
+    left: 16px;
+    bottom: 16px;
+    z-index: 9;
+    width: min(310px, calc(100vw - 32px));
+    padding: 5px 0;
+    /* 抽屉覆盖在拓扑上，需要比普通面板更实的底，否则文字与节点互相干扰 */
+    background: color-mix(in srgb, var(--surface-glass) 32%, var(--bg-base));
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.16);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-116%);
+    transition: opacity 0.35s var(--ease), transform 0.4s var(--ease),
+                visibility 0.35s var(--ease);
+  }
+  .sidebar.is-open { opacity: 1; visibility: visible; transform: none; }
+  .panel-toggle { display: inline-flex; }
+  .node-card { top: 62px; right: 12px; }
+}
+@media (max-width: 720px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .brand { order: 1; }
+  .top-actions { order: 2; margin-left: auto; }
+  .mode-switch {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+  }
+  .mode-switch button { flex: 1; justify-content: center; }
+  /* 顶栏变成两行后，抽屉的起始位置要下移，否则会压住模式切换 */
+  .sidebar { top: 150px; bottom: 12px; }
+  .workspace { padding: 0 10px 10px; }
+  .stage-chips { left: 12px; top: 12px; }
+  .chip.ghost { display: none; }
+  .terminal { left: 10px; right: 10px; bottom: 10px; width: auto; max-height: 52%; }
+  .node-card { right: 10px; width: 210px; }
+  .canvas-hint { display: none; }
+  .brand-name { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .blob { animation: none; }
+}
+
+:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }
+/* ================================================================== *
+ *  深度交互重构（6 点）
+ *  鼠标光晕 / 3D 倾斜 / 曲率与聚焦 / 流表检查器 / Ping 光点时序 / 边弹窗
+ * ================================================================== */
+
+/* ---------------- 鼠标光晕 + 背景视差 ---------------- */
+.pointer-glow {
+  position: fixed;
+  left: 0; top: 0;
+  width: 720px; height: 720px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.46;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--secondary) 26%, transparent) 0%,
+    color-mix(in srgb, var(--primary) 13%, transparent) 36%,
+    transparent 66%);
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform;
+  transition: opacity 0.4s var(--ease);
+}
+.pointer-glow.is-hidden { opacity: 0; }
+
+.blob-wrap {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(calc(var(--px, 0) * var(--depth, 16px)),
+                         calc(var(--py, 0) * var(--depth, 16px)), 0);
+  will-change: transform;
+}
+.blob-wrap:nth-child(1) { --depth: 9px; }
+.blob-wrap:nth-child(2) { --depth: 16px; }
+.blob-wrap:nth-child(3) { --depth: 23px; }
+
+/* ---------------- 浮层 3D 倾斜 ---------------- */
+.tilt {
+  will-change: transform;
+  transform-style: flat;
+}
+.inspector.tilt,
+.edge-pop.tilt { transition: opacity 0.28s var(--ease), transform 0.12s linear,
+                             visibility 0.28s var(--ease); }
+/* 终端只在显示时轻微倾斜；transform 的过渡要和显隐分开 */
+.terminal.tilt {
+  transition: opacity 0.45s var(--ease), transform 0.12s linear,
+              visibility 0.45s var(--ease);
+}
+
+/* ---------------- 浮动卡片拖动 ---------------- */
+/* 标题栏是拖动把手；卡片内的按钮/下拉保持各自光标 */
+.insp-head,
+.ep-head,
+.term-head {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.insp-head:active,
+.ep-head:active,
+.term-head:active { cursor: grabbing; }
+.insp-head button,
+.ep-head button,
+.term-head button,
+.term-head select,
+.term-head input { cursor: pointer; }
+.inspector.is-dragging,
+.edge-pop.is-dragging,
+.terminal.is-dragging {
+  z-index: 20;
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* ---------------- 节点检查器（流表） ---------------- */
+.inspector {
+  position: absolute;
+  top: 16px; right: 16px;
+  z-index: 6;
+  width: min(390px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 10px;
+  /* 检查器压在拓扑上，底要比普通玻璃更实，否则节点会透过来干扰读表 */
+  background: color-mix(in srgb, var(--surface-glass) 76%, var(--bg-base));
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.985);
+  transform-origin: top right;
+  transition: opacity 0.28s var(--ease), transform 0.28s var(--ease),
+              visibility 0.28s var(--ease);
+}
+.inspector.is-open { opacity: 1; visibility: visible; transform: none; }
+.insp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.insp-kind {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
+}
+.insp-name {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.insp-actions { display: flex; gap: 2px; }
+.insp-btn {
+  width: 27px; height: 27px;
+  display: grid; place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease),
+              transform 0.2s var(--ease);
+}
+.insp-btn:hover { background: var(--line); color: var(--text-main); }
+.insp-btn:active { transform: scale(0.9); }
+.insp-btn.is-spinning { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.insp-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+.insp-summary > div {
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel-strong) 38%, transparent);
+  border: 1px solid var(--line);
+}
+.insp-summary dt {
+  margin: 0 0 3px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.insp-summary dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flow-wrap {
+  flex: 1 1 auto;
+  min-height: 96px;
+  overflow: auto;
+  margin: 0 -4px;
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.flow-wrap[hidden] { display: none; }
+.flow-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.flow-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 4px 6px;
+  text-align: right;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--bg-base) 52%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.flow-table th:nth-child(1) { width: 34px; }
+.flow-table th:nth-child(2) { width: auto; text-align: left; }
+.flow-table th:nth-child(3) { width: 74px; text-align: left; }
+.flow-table th:nth-child(4) { width: 44px; }
+.flow-table th:nth-child(5) { width: 58px; }
+.flow-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.flow-table td.match {
+  text-align: left;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-table td.actions {
+  text-align: left;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--path-fwd) 78%, var(--text-main));
+}
+.flow-table tbody tr:hover { background: var(--line); }
+.flow-empty {
+  margin: 12px 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.flow-empty[hidden] { display: none; }
+.insp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.flow-meta {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.src-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.src-toggle button {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.src-toggle button.is-active {
+  background: color-mix(in srgb, var(--panel-strong) 82%, transparent);
+  color: var(--text-main);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* ---------------- 链路信息弹窗 ---------------- */
+.edge-pop {
+  position: absolute;
+  left: 0; top: 0;
+  z-index: 7;
+  width: min(288px, calc(100% - 20px));
+  padding: 13px 15px 12px;
+  background: color-mix(in srgb, var(--surface-glass) 76%, var(--bg-base));
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px) scale(0.97);
+  transform-origin: top left;
+  transition: opacity 0.24s var(--ease), transform 0.24s var(--ease),
+              visibility 0.24s var(--ease);
+}
+.edge-pop.is-open { opacity: 1; visibility: visible; transform: none; }
+.ep-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ep-kind {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+}
+.ep-head strong {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 500;
+}
+.ep-ports {
+  margin: 7px 0 9px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ep-list { display: grid; gap: 0; margin: 0; }
+.ep-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.ep-list dt { margin: 0; font-size: 10px; color: var(--text-muted); }
+.ep-list dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-align: right;
+}
+.ep-badges { display: flex; gap: 6px; margin-top: 10px; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background: var(--line);
+  border: 1px solid transparent;
+}
+.badge.ok { color: #5c9b76; background: rgba(127, 191, 154, 0.14); }
+.badge.on {
+  color: color-mix(in srgb, var(--path-fwd) 82%, var(--text-main));
+  background: color-mix(in srgb, var(--path-fwd) 16%, transparent);
+  border-color: color-mix(in srgb, var(--path-fwd) 26%, transparent);
+}
+.badge.bad { color: #c06060; background: rgba(192, 96, 96, 0.14); }
+.edge-pop.is-failed { border-color: rgba(192, 96, 96, 0.42); }
+
+/* ---------------- 图例里的去程/回程：实线 + 光点 ---------------- */
+.line-swatch.fwd,
+.line-swatch.ret {
+  position: relative;
+  border-top-style: solid;
+}
+.line-swatch.fwd::after,
+.line-swatch.ret::after {
+  content: "";
+  position: absolute;
+  top: -4px; left: 10px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--path-fwd);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--path-fwd) 65%, transparent);
+}
+.line-swatch.ret::after { background: var(--path-ret); box-shadow: 0 0 6px color-mix(in srgb, var(--path-ret) 65%, transparent); }
+
+/* ---------------- Ping 光点与节点脉冲 ---------------- */
+.ping-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ping-dot {
+  position: absolute;
+  left: 0; top: 0;
+  width: 14px; height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%,
+    #ffffff 0 16%,
+    color-mix(in srgb, var(--path-fwd) 84%, #ffffff) 48%,
+    var(--path-fwd) 100%);
+  box-shadow:
+    0 0 8px 2px color-mix(in srgb, var(--path-fwd) 62%, transparent),
+    0 0 26px 9px color-mix(in srgb, var(--path-fwd) 26%, transparent);
+  will-change: transform;
+}
+.ping-dot.ret {
+  background: radial-gradient(circle at 38% 34%,
+    #ffffff 0 16%,
+    color-mix(in srgb, var(--path-ret) 84%, #ffffff) 48%,
+    var(--path-ret) 100%);
+  box-shadow:
+    0 0 8px 2px color-mix(in srgb, var(--path-ret) 62%, transparent),
+    0 0 26px 9px color-mix(in srgb, var(--path-ret) 26%, transparent);
+}
+.ping-dot[hidden] { display: none; }
+.node-pulse {
+  position: absolute;
+  width: 36px; height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--path-fwd);
+  opacity: 0.9;
+  animation: node-pulse 0.72s var(--ease) forwards;
+}
+.node-pulse.ret { border-color: var(--path-ret); }
+.node-pulse.dest {
+  width: 56px; height: 56px;
+  margin: -28px 0 0 -28px;
+  border-width: 2px;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--path-fwd) 34%, transparent);
+}
+@keyframes node-pulse {
+  from { opacity: 0.9; transform: scale(0.45); }
+  to   { opacity: 0;   transform: scale(1.75); }
+}
+
+/* ---------------- 终端内的 Ping 控制 ---------------- */
+.terminal {
+  width: min(520px, calc(100% - 36px));
+  background: color-mix(in srgb, var(--surface-glass) 82%, var(--bg-base));
+}
+.term-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.term-controls select {
+  max-width: 54px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel-strong) 55%, transparent);
+  color: var(--text-main);
+  font-family: var(--mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+.term-controls select:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; }
+.term-arrow { font-size: 10px; color: var(--text-muted); }
+.term-replay {
+  width: 24px; height: 24px;
+  display: grid; place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease),
+              transform 0.2s var(--ease);
+}
+.term-replay:hover { background: var(--line); color: var(--text-main); }
+.term-replay:active { transform: scale(0.9) rotate(-40deg); }
+.term-live { margin-left: 6px; }
+
+/* ---------------- 流量色带图例 ---------------- */
+.ramp-wrap { margin-top: 3px; }
+.ramp {
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg,
+    #8A9099 0%, #A9DDE8 13%, #6FC4DE 30%,
+    #4E9FD1 48%, #E0A15C 72%, #C15C93 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+.ramp-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--text-muted);
+}
+
+/* ---------------- Ping 模式冻结视觉 ---------------- */
+body.mode-ping .spark-wrap,
+body.mode-ping .spark-cap { opacity: 0.4; }
+body.mode-ping .live-readout .live-value { opacity: 0.55; }
+
+.status-dot.is-off {
+  background: #d9a05b;
+  box-shadow: 0 0 0 3px rgba(217, 160, 91, 0.16);
+  animation: none;
+}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width: 980px) {
+  .inspector { top: 62px; right: 12px; }
+}
+@media (max-width: 720px) {
+  .inspector {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    max-height: 58%;
+    transform: translateY(14px) scale(0.99);
+    transform-origin: bottom center;
+  }
+  .edge-pop { width: min(260px, calc(100% - 20px)); }
+  .terminal { left: 10px; right: 10px; width: auto; }
+  .term-controls select { max-width: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pointer-glow { display: none; }
+  .blob-wrap { transform: none; }
+  .ping-dot { box-shadow: none; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="pointer-glow" id="pointerGlow" aria-hidden="true"></div>
+
+<div class="mesh" id="mesh" aria-hidden="true">
+  <span class="blob-wrap"><span class="blob blob-a"></span></span>
+  <span class="blob-wrap"><span class="blob blob-b"></span></span>
+  <span class="blob-wrap"><span class="blob blob-c"></span></span>
+</div>
+
+<div class="app">
+  <header class="topbar glass">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="rgba(255,255,255,.88)" stroke-width="1.5" stroke-linecap="round">
+          <path d="M10 11.5 21 9.5M11 13.5l4.5 8M20.5 11.5 17.5 20"/>
+          <circle cx="9" cy="10" r="3" fill="rgba(255,255,255,.55)"/>
+          <circle cx="23" cy="8" r="2.4" fill="rgba(255,255,255,.4)"/>
+          <circle cx="16.5" cy="23.5" r="3" fill="rgba(255,255,255,.55)"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-name">窗纱拓扑</span>
+        <span class="brand-sub">SDN 可视化平台 · 深度交互稿</span>
+      </div>
+    </div>
+
+    <div class="mode-switch" role="group" aria-label="拓扑视图模式">
+      <span class="mode-glider" id="modeGlider" aria-hidden="true"></span>
+      <button type="button" data-mode="traffic" class="is-active" aria-pressed="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1.5 11.5 4.5 6l3 3 2.5-5 4.5 4"/>
+        </svg>
+        <span class="mode-dot"></span>实时流量
+      </button>
+      <button type="button" data-mode="ping" aria-pressed="false">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <circle cx="8" cy="8" r="5"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/>
+          <path d="M8 .8v2M8 13.2v2M.8 8h2M13.2 8h2"/>
+        </svg>
+        <span class="mode-dot"></span>Ping 演示
+      </button>
+    </div>
+
+    <div class="top-actions">
+      <button class="panel-toggle" id="panelToggle" type="button" aria-label="展开侧栏" aria-expanded="false">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <path d="M2 4h12M2 8h12M2 12h12"/>
+        </svg>
+      </button>
+      <button class="chip-btn" id="themeToggle" type="button" title="切换主题方案：A 窗纱香灰 / B 远山素影">
+        主题 <b id="themeLabel">A</b>
+      </button>
+      <button class="icon-btn" id="darkToggle" type="button" aria-label="切换深色模式" title="切换深色模式">
+        <span id="darkIcon"></span>
+      </button>
+      <span class="status"><i class="status-dot" id="srcDot"></i><span id="srcStatus">数据源检测中</span></span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar glass" id="sidebar">
+      <section class="panel-block">
+        <h2 class="block-title">拓扑概览</h2>
+        <div class="metric-row"><span class="k">交换机</span><span class="v">9</span></div>
+        <div class="metric-row"><span class="k">主机</span><span class="v">4</span></div>
+        <div class="metric-row"><span class="k">物理链路</span><span class="v">16</span></div>
+      </section>
+
+      <section class="panel-block">
+        <h2 class="block-title">实时吞吐 <span class="frozen-badge">已冻结</span></h2>
+        <div class="live-readout">
+          <span class="live-value" id="thrValue">—</span>
+          <span class="live-unit">Mbps</span>
+        </div>
+        <div class="metric-row"><span class="k">接收 RX</span><span class="v" id="rxValue">—</span></div>
+        <div class="metric-row"><span class="k">发送 TX</span><span class="v" id="txValue">—</span></div>
+        <div class="metric-row"><span class="k">活跃链路</span><span class="v" id="activeValue">—</span></div>
+        <div class="spark-wrap">
+          <svg viewBox="0 0 240 52" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style="stop-color: var(--secondary); stop-opacity: .30"/>
+                <stop offset="100%" style="stop-color: var(--secondary); stop-opacity: 0"/>
+              </linearGradient>
+            </defs>
+            <path class="spark-area" id="sparkArea" d=""/>
+            <path class="spark-line" id="sparkLine" d=""/>
+            <circle class="spark-dot" id="sparkDot" cx="0" cy="52" r="2.4"/>
+          </svg>
+        </div>
+        <div class="spark-cap"><span>近 48s</span><span id="sparkNow">0.0</span></div>
+      </section>
+
+      <section class="panel-block">
+        <h2 class="block-title">图例</h2>
+        <div class="legend">
+          <span class="legend-item"><i class="switch-swatch"></i>交换机节点</span>
+          <span class="legend-item"><i class="host-swatch"></i>主机节点</span>
+          <span class="legend-item"><i class="line-swatch"></i>空闲链路</span>
+          <span class="legend-item"><i class="line-swatch fwd"></i>去程 · 光点沿边滚动</span>
+          <span class="legend-item"><i class="line-swatch ret"></i>回程 · 沿原路返回</span>
+        </div>
+        <div class="ramp-wrap">
+          <span class="ramp" aria-hidden="true"></span>
+          <span class="ramp-scale"><span>0</span><span>2</span><span>8</span><span>25</span><span>60+ Mbps</span></span>
+        </div>
+      </section>
+
+      <section class="panel-block">
+        <h2 class="block-title">当前模式</h2>
+        <p class="mode-note" id="modeNote">以 2 秒为周期采样链路吞吐，颜色与线宽随流量变化；点击节点看流表，点击链路看复合权重。</p>
+      </section>
+
+      <footer class="sidebar-foot">
+        <span>交互稿 02 · 自动降级</span>
+        <span class="mono">RYU /stats/flow</span>
+      </footer>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div id="topology"></div>
+
+      <div class="stage-chips">
+        <span class="chip mode-chip"><i class="dot"></i><span id="modeChipText">实时流量 · 每 2s 轮询</span></span>
+        <span class="chip ghost">3×3 网格 · 13 节点</span>
+      </div>
+
+      <div class="ping-layer" id="pingLayer" aria-hidden="true">
+        <i class="ping-dot" id="pingDot" hidden></i>
+      </div>
+
+      <aside class="inspector glass tilt" id="nodeInspector" aria-live="polite">
+        <header class="insp-head">
+          <div>
+            <span class="insp-kind" id="inspKind">交换机节点</span>
+            <strong class="insp-name" id="inspName">s1</strong>
+          </div>
+          <div class="insp-actions">
+            <button class="insp-btn" id="flowRefresh" type="button" title="刷新流表" aria-label="刷新流表">↻</button>
+            <button class="insp-btn" id="inspClose" type="button" title="关闭" aria-label="关闭">×</button>
+          </div>
+        </header>
+        <dl class="insp-summary">
+          <div><dt>DPID</dt><dd id="inspDpid">—</dd></div>
+          <div><dt>端口 / 度</dt><dd id="inspPorts">—</dd></div>
+          <div><dt>实时速率</dt><dd id="inspRate">—</dd></div>
+        </dl>
+        <div class="flow-wrap" id="flowWrap">
+          <table class="flow-table">
+            <thead>
+              <tr><th>Pri</th><th>Match</th><th>Actions</th><th>Pkt</th><th>Bytes</th></tr>
+            </thead>
+            <tbody id="flowRows"></tbody>
+          </table>
+          <p class="flow-empty" id="flowEmpty" hidden></p>
+        </div>
+        <footer class="insp-foot">
+          <span class="flow-meta" id="flowMeta">—</span>
+          <div class="src-toggle" role="group" aria-label="流表数据源">
+            <button type="button" data-src="auto" class="is-active">自动</button>
+            <button type="button" data-src="mock">模拟</button>
+          </div>
+        </footer>
+      </aside>
+
+      <div class="edge-pop glass tilt" id="edgePopover" role="dialog" aria-label="链路详情">
+        <header class="ep-head">
+          <div>
+            <span class="ep-kind">物理链路</span>
+            <strong id="epTitle">s1 ⇄ s2</strong>
+          </div>
+          <button class="insp-btn" id="epClose" type="button" title="关闭" aria-label="关闭">×</button>
+        </header>
+        <p class="ep-ports" id="epPorts">—</p>
+        <dl class="ep-list">
+          <div><dt>带宽</dt><dd id="epBw">—</dd></div>
+          <div><dt>延迟</dt><dd id="epDelay">—</dd></div>
+          <div><dt>丢包率</dt><dd id="epLoss">—</dd></div>
+          <div><dt>复合权重</dt><dd id="epCost">—</dd></div>
+          <div><dt>实时速率</dt><dd id="epRate">—</dd></div>
+        </dl>
+        <div class="ep-badges">
+          <span class="badge" id="epMst">MST</span>
+          <span class="badge ok" id="epState">正常</span>
+        </div>
+      </div>
+
+      <div class="terminal glass tilt" id="terminal">
+        <div class="term-head">
+          <span class="term-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="term-title" id="termTitle">转发终端 · h1 → h4</span>
+          <div class="term-controls">
+            <select id="pingSrc" aria-label="源主机">
+              <option value="h1">h1</option><option value="h2">h2</option>
+              <option value="h3">h3</option><option value="h4">h4</option>
+            </select>
+            <span class="term-arrow">→</span>
+            <select id="pingDst" aria-label="目的主机">
+              <option value="h1">h1</option><option value="h2">h2</option>
+              <option value="h3">h3</option><option value="h4" selected>h4</option>
+            </select>
+            <button class="term-replay" id="pingReplay" type="button" title="重播 Ping 时序" aria-label="重播">↻</button>
+          </div>
+          <span class="term-live">LIVE</span>
+        </div>
+        <div class="term-body" id="termBody"></div>
+      </div>
+
+      <span class="canvas-hint">拖动节点 · 滚轮缩放 · 点击节点查看流表 · 点击链路查看权重</span>
+    </section>
+  </main>
+</div>
+
+<script src="vis-network.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var html = document.documentElement;
+  var REDUCE_MOTION = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var COARSE = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+
+  var THEME_KEY = "sdnviz.demo.theme";
+  var DARK_KEY = "sdnviz.demo.dark";
+  var FLOWSRC_KEY = "sdnviz.demo.flowsrc";
+
+  var HOP = 480;      // 每跳时长
+  var FLASH = 260;    // 目的主机闪烁
+  var HOLD = 500;     // 到达后停顿，再回程
+
+  /* ------------------------------------------------------------------ *
+   * 主题
+   * ------------------------------------------------------------------ */
+  var theme = localStorage.getItem(THEME_KEY) === "b" ? "b" : "a";
+  var darkPref = localStorage.getItem(DARK_KEY);
+  var isDark = false;
+
+  var ICON_MOON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 9.6A5.6 5.6 0 0 1 6.4 2.6a5.6 5.6 0 1 0 7 7Z"/></svg>';
+  var ICON_SUN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="3.1"/><path d="M8 1v1.8M8 13.2V15M1 8h1.8M13.2 8H15M2.9 2.9l1.3 1.3M11.8 11.8l1.3 1.3M13.1 2.9l-1.3 1.3M4.2 11.8l-1.3 1.3"/></svg>';
+
+  function systemDark() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+
+  function applyTheme() {
+    html.dataset.theme = theme;
+    if (darkPref === null) html.removeAttribute("data-dark");
+    else html.dataset.dark = darkPref;
+    isDark = darkPref === null ? systemDark() : darkPref === "true";
+
+    $("#themeLabel").textContent = theme.toUpperCase();
+    var darkBtn = $("#darkToggle");
+    darkBtn.setAttribute("aria-pressed", String(isDark));
+    darkBtn.title = isDark ? "切换到浅色模式" : "切换到深色模式";
+    $("#darkIcon").innerHTML = isDark ? ICON_SUN : ICON_MOON;
+
+    if (network) recompute(true);
+  }
+
+  $("#themeToggle").addEventListener("click", function () {
+    theme = theme === "a" ? "b" : "a";
+    localStorage.setItem(THEME_KEY, theme);
+    applyTheme();
+  });
+
+  $("#darkToggle").addEventListener("click", function () {
+    darkPref = isDark ? "false" : "true";
+    localStorage.setItem(DARK_KEY, darkPref);
+    applyTheme();
+  });
+
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    var onScheme = function () { if (darkPref === null) applyTheme(); };
+    if (mq.addEventListener) mq.addEventListener("change", onScheme);
+    else if (mq.addListener) mq.addListener(onScheme);
+  }
+
+  function cssVar(name) {
+    return getComputedStyle(html).getPropertyValue(name).trim();
+  }
+
+  function palette() {
+    return {
+      primary: cssVar("--primary"),
+      secondary: cssVar("--secondary"),
+      accent: cssVar("--accent"),
+      fwd: cssVar("--path-fwd"),
+      ret: cssVar("--path-ret"),
+      nodeBg: "#ffffff",
+      nodeBorder: cssVar("--primary"),
+      nodeLabel: "#3a3d44",
+      dimLabel: "rgba(58,61,68,.42)",
+      mutedBorder: isDark ? "rgba(255,255,255,.16)" : "rgba(80,86,98,.16)",
+      dimNodeBg: isDark ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.52)",
+      edge: isDark ? "rgba(226,230,242,.17)" : "rgba(76,83,95,.20)",
+      edgeHi: isDark ? "rgba(226,230,242,.42)" : "rgba(76,83,95,.42)",
+      edgeDim: isDark ? "rgba(226,230,242,.07)" : "rgba(76,83,95,.07)",
+      labelEdge: isDark ? "#c9ccd6" : "#5a606b",
+      labelHalo: isDark ? "rgba(20,21,26,.88)" : "rgba(244,245,246,.92)",
+      glow: cssVar("--glow")
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 浮动卡片：拖动 / 位置记忆
+   * 位置以 stage 左上角为原点存 localStorage；移动端（≤720px）交给
+   * 现有的底部抽屉/全宽布局，不应用记忆位置。
+   * ------------------------------------------------------------------ */
+  var PANEL_KEY = "sdnviz.demo.panels";
+  var PANEL_GAP = 8;
+  var panelPos = {};
+  try { panelPos = JSON.parse(localStorage.getItem(PANEL_KEY) || "{}") || {}; } catch (e) { panelPos = {}; }
+  var mqMobile = window.matchMedia ? window.matchMedia("(max-width: 720px)") : { matches: false };
+
+  function panelById(key) {
+    if (key === "inspector") return $("#nodeInspector");
+    if (key === "edge") return $("#edgePopover");
+    if (key === "terminal") return $("#terminal");
+    return null;
+  }
+
+  function savePanels() {
+    try { localStorage.setItem(PANEL_KEY, JSON.stringify(panelPos)); } catch (e) {}
+  }
+
+  function clampPanel(el, left, top) {
+    var stage = $("#stage");
+    if (!stage || !el) return { left: left, top: top };
+    var maxL = Math.max(PANEL_GAP, stage.clientWidth - (el.offsetWidth || 0) - PANEL_GAP);
+    var maxT = Math.max(PANEL_GAP, stage.clientHeight - (el.offsetHeight || 0) - PANEL_GAP);
+    return {
+      left: Math.max(PANEL_GAP, Math.min(left, maxL)),
+      top: Math.max(PANEL_GAP, Math.min(top, maxT))
+    };
+  }
+
+  function placePanel(el, left, top) {
+    var p = clampPanel(el, left, top);
+    el.style.right = "auto";
+    el.style.bottom = "auto";
+    el.style.left = p.left + "px";
+    el.style.top = p.top + "px";
+    return p;
+  }
+
+  function clearPanelInline(el) {
+    el.style.left = "";
+    el.style.top = "";
+    el.style.right = "";
+    el.style.bottom = "";
+    el.style.transform = "";
+  }
+
+  function resetPanel(key) {
+    var el = panelById(key);
+    if (!el) return;
+    delete panelPos[key];
+    savePanels();
+    clearPanelInline(el);
+    if (key === "edge" && el.classList.contains("is-open")) positionPopover(el, null);
+  }
+
+  function resetPanels() {
+    ["inspector", "edge", "terminal"].forEach(resetPanel);
+  }
+
+  function applyStoredPanels() {
+    ["inspector", "edge", "terminal"].forEach(function (key) {
+      var el = panelById(key);
+      if (!el) return;
+      if (mqMobile.matches) {
+        clearPanelInline(el);
+        if (key === "edge" && el.classList.contains("is-open")) positionPopover(el, null);
+        return;
+      }
+      var pos = panelPos[key];
+      if (pos && isFinite(pos.left) && isFinite(pos.top)) placePanel(el, pos.left, pos.top);
+    });
+  }
+
+  function ensurePanelInView(key) {
+    var el = panelById(key);
+    if (!el || mqMobile.matches || el.classList.contains("is-dragging")) return;
+    if (el.style.left === "" || el.style.top === "") return;
+    var p = clampPanel(el, parseFloat(el.style.left) || 0, parseFloat(el.style.top) || 0);
+    el.style.left = p.left + "px";
+    el.style.top = p.top + "px";
+    if (panelPos[key]) {
+      panelPos[key] = { left: p.left, top: p.top };
+      savePanels();
+    }
+  }
+
+  function initPanelDrag(el, key, handle) {
+    if (!el || !handle) return;
+    handle.style.cursor = "grab";
+    handle.title = "拖动标题栏移动 · 双击复位";
+    var drag = null;
+
+    handle.addEventListener("pointerdown", function (e) {
+      if (mqMobile.matches || e.button !== 0) return;
+      if (e.target.closest && e.target.closest("button, select, input, textarea, a, option")) return;
+      var stage = $("#stage");
+      var r = el.getBoundingClientRect();
+      var sr = stage.getBoundingClientRect();
+      drag = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        left: r.left - sr.left,
+        top: r.top - sr.top,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+        sw: stage.clientWidth,
+        sh: stage.clientHeight,
+        moved: false,
+        prev: {
+          left: el.style.left,
+          top: el.style.top,
+          right: el.style.right,
+          bottom: el.style.bottom
+        }
+      };
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.left = drag.left + "px";
+      el.style.top = drag.top + "px";
+      el.style.transform = "";
+      el.classList.add("is-dragging");
+      handle.classList.add("is-grabbing");
+      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+
+    handle.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      // 只有真正移动了才改位置；单纯点击标题栏不应把默认锚点固化成内联坐标。
+      if (!drag.moved) {
+        if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) <= 3) return;
+        drag.moved = true;
+      }
+      var left = drag.left + (e.clientX - drag.x);
+      var top = drag.top + (e.clientY - drag.y);
+      var maxL = Math.max(PANEL_GAP, drag.sw - drag.w - PANEL_GAP);
+      var maxT = Math.max(PANEL_GAP, drag.sh - drag.h - PANEL_GAP);
+      el.style.left = Math.max(PANEL_GAP, Math.min(left, maxL)) + "px";
+      el.style.top = Math.max(PANEL_GAP, Math.min(top, maxT)) + "px";
+    });
+
+    function finish(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      var moved = drag.moved;
+      var prev = drag.prev;
+      drag = null;
+      el.classList.remove("is-dragging");
+      handle.classList.remove("is-grabbing");
+      el.style.transform = "";
+      // 拖动结束后浏览器可能再补一个 pointermove；短暂压掉倾斜，
+      // 避免卡片停在拖拽末尾的倾角上。
+      el.__tiltSuppress = Date.now() + 220;
+      if (moved) {
+        var left = parseFloat(el.style.left);
+        var top = parseFloat(el.style.top);
+        if (isFinite(left) && isFinite(top)) {
+          panelPos[key] = { left: left, top: top };
+          savePanels();
+        }
+      } else {
+        el.style.left = prev.left;
+        el.style.top = prev.top;
+        el.style.right = prev.right;
+        el.style.bottom = prev.bottom;
+      }
+      try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+    handle.addEventListener("pointerup", finish);
+    handle.addEventListener("pointercancel", finish);
+
+    handle.addEventListener("dblclick", function (e) {
+      if (e.target.closest && e.target.closest("button, select, input, textarea, a, option")) return;
+      resetPanel(key);
+    });
+  }
+
+  var panelResizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(panelResizeTimer);
+    panelResizeTimer = setTimeout(function () {
+      applyStoredPanels();
+      if (!mqMobile.matches) {
+        ensurePanelInView("inspector");
+        ensurePanelInView("terminal");
+        var pop = $("#edgePopover");
+        if (pop && pop.classList.contains("is-open") && panelPos.edge) ensurePanelInView("edge");
+      }
+    }, 160);
+  });
+
+  /* ------------------------------------------------------------------ *
+   * 图数据
+   * ------------------------------------------------------------------ */
+  var ALL_NODES = [
+    { id: "s1", label: "s1", group: "switch", x: -220, y: -160 },
+    { id: "s2", label: "s2", group: "switch", x: 0,    y: -160 },
+    { id: "s3", label: "s3", group: "switch", x: 220,  y: -160 },
+    { id: "s4", label: "s4", group: "switch", x: -220, y: 0 },
+    { id: "s5", label: "s5", group: "switch", x: 0,    y: 0 },
+    { id: "s6", label: "s6", group: "switch", x: 220,  y: 0 },
+    { id: "s7", label: "s7", group: "switch", x: -220, y: 160 },
+    { id: "s8", label: "s8", group: "switch", x: 0,    y: 160 },
+    { id: "s9", label: "s9", group: "switch", x: 220,  y: 160 },
+    { id: "h1", label: "h1", group: "host", x: -352, y: -252 },
+    { id: "h2", label: "h2", group: "host", x: 352,  y: -252 },
+    { id: "h3", label: "h3", group: "host", x: -352, y: 252 },
+    { id: "h4", label: "h4", group: "host", x: 352,  y: 252 }
+  ];
+  var NODE_BY_ID = {};
+  ALL_NODES.forEach(function (n) { NODE_BY_ID[n.id] = n; });
+
+  var HOSTS = ["h1", "h2", "h3", "h4"];
+
+  var LINKS = [
+    { id: "l-s1-s2", a: "s1", b: "s2" }, { id: "l-s2-s3", a: "s2", b: "s3" },
+    { id: "l-s4-s5", a: "s4", b: "s5" }, { id: "l-s5-s6", a: "s5", b: "s6" },
+    { id: "l-s7-s8", a: "s7", b: "s8" }, { id: "l-s8-s9", a: "s8", b: "s9" },
+    { id: "l-s1-s4", a: "s1", b: "s4" }, { id: "l-s4-s7", a: "s4", b: "s7" },
+    { id: "l-s2-s5", a: "s2", b: "s5" }, { id: "l-s5-s8", a: "s5", b: "s8" },
+    { id: "l-s3-s6", a: "s3", b: "s6" }, { id: "l-s6-s9", a: "s6", b: "s9" },
+    { id: "l-h1-s1", a: "h1", b: "s1" }, { id: "l-h2-s3", a: "h2", b: "s3" },
+    { id: "l-h3-s7", a: "h3", b: "s7" }, { id: "l-h4-s9", a: "h4", b: "s9" }
+  ];
+
+  var LINK_BY_ID = {};
+  var LINK_INDEX = {};
+  var LINK_BY_PAIR = {};
+  var ADJ = {};
+  ALL_NODES.forEach(function (n) { ADJ[n.id] = []; });
+
+  function pairKey(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
+
+  LINKS.forEach(function (l, i) {
+    LINK_BY_ID[l.id] = l;
+    LINK_INDEX[l.id] = i;
+    LINK_BY_PAIR[pairKey(l.a, l.b)] = l;
+    ADJ[l.a].push(l.b);
+    ADJ[l.b].push(l.a);
+  });
+
+  function linkBetween(a, b) { return LINK_BY_PAIR[pairKey(a, b)] || null; }
+
+  /* 链路指标：与 Project 3 的复合权重同源，Demo 内先给确定性数据 */
+  var RAW_METRICS = [
+    [1000, 1.2, 0.0002], [1000, 1.4, 0.0003], [400, 2.8, 0.0012],
+    [1000, 1.1, 0.0002], [400, 3.2, 0.0018], [1000, 1.6, 0.0004],
+    [400, 2.2, 0.0008], [1000, 1.3, 0.0003], [200, 4.5, 0.0040],
+    [1000, 1.5, 0.0002], [200, 5.1, 0.0060], [400, 2.6, 0.0015],
+    [1000, 0.9, 0.0001], [1000, 1.0, 0.0001], [400, 1.8, 0.0006],
+    [1000, 1.1, 0.0002]
+  ];
+  var LINK_METRICS = {};
+  var MAX_BW = 1, MAX_DELAY = 1, MAX_LOSS = 1;
+
+  LINKS.forEach(function (l, i) {
+    var r = RAW_METRICS[i] || [100, 1, 0.001];
+    LINK_METRICS[l.id] = { bw: r[0], delay: r[1], loss: r[2] };
+    MAX_BW = Math.max(MAX_BW, r[0]);
+    MAX_DELAY = Math.max(MAX_DELAY, r[1]);
+    MAX_LOSS = Math.max(MAX_LOSS, r[2]);
+  });
+
+  function weightOf(m) {
+    var B = m.bw / MAX_BW;
+    var D = m.delay / MAX_DELAY;
+    var L = m.loss / MAX_LOSS;
+    return 0.45 * (1 - B) + 0.15 * D + 0.40 * L;
+  }
+  LINKS.forEach(function (l) {
+    LINK_METRICS[l.id].weight = weightOf(LINK_METRICS[l.id]);
+  });
+
+  var MST_MARK = {};
+  (function computeMST() {
+    var parent = {};
+    ALL_NODES.forEach(function (n) { if (n.group === "switch") parent[n.id] = n.id; });
+    function find(x) {
+      while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+      return x;
+    }
+    LINKS.filter(function (l) {
+      return NODE_BY_ID[l.a].group === "switch" && NODE_BY_ID[l.b].group === "switch";
+    }).slice().sort(function (a, b) {
+      return LINK_METRICS[a.id].weight - LINK_METRICS[b.id].weight || a.id.localeCompare(b.id);
+    }).forEach(function (l) {
+      var ra = find(l.a), rb = find(l.b);
+      if (ra !== rb) { parent[ra] = rb; MST_MARK[l.id] = true; }
+    });
+  })();
+
+  function portLabel(nodeId, linkId) {
+    if (nodeId.charAt(0) === "h") return nodeId + "-eth0";
+    var idx = LINK_INDEX[linkId] || 0;
+    var n = ((idx + nodeId.charCodeAt(1)) % 4) + 1;
+    return nodeId + "-eth" + n;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 状态
+   * ------------------------------------------------------------------ */
+  var S = {
+    mode: "traffic",
+    rates: [],
+    hoverNode: null,
+    hoverEdge: null,
+    focusNode: null,
+    selectedEdge: null,
+    inspectNode: null,
+    flowSource: localStorage.getItem(FLOWSRC_KEY) === "mock" ? "mock" : "auto",
+    ping: {
+      src: "h1",
+      dst: "h4",
+      active: false,
+      playing: false,
+      phase: "idle",
+      path: [],
+      pathNodes: {},
+      pathLinks: {},
+      shown: {},
+      visible: {},
+      dot: null,
+      events: [],
+      total: 0,
+      t0: 0,
+      elapsed: 0,
+      idx: 0,
+      raf: null
+    }
+  };
+
+  var RYU_ONLINE = null;
+
+  /* ------------------------------------------------------------------ *
+   * 图初始化
+   * ------------------------------------------------------------------ */
+  var network = null;
+  var nodes = null;
+  var edges = null;
+  var trafficTimer = null;
+  var TOP3 = {};
+  var sigNodes = new Map();
+  var sigEdges = new Map();
+  var OV_META = {};
+
+  function buildElements() {
+    var P = palette();
+
+    var nodeData = ALL_NODES.map(function (n) {
+      return {
+        id: n.id,
+        label: n.label,
+        group: n.group,
+        x: n.x,
+        y: n.y,
+        fixed: true,
+        opaque: true,
+        color: {
+          background: P.nodeBg,
+          border: P.nodeBorder,
+          highlight: { background: P.nodeBg, border: P.secondary }
+        },
+        font: { color: P.nodeLabel, size: n.group === "host" ? 10 : 12, face: "Noto Sans CJK SC" },
+        shadow: { enabled: true, color: P.glow, size: 12, x: 0, y: 6 }
+      };
+    });
+
+    var edgeData = LINKS.map(function (l) {
+      return {
+        id: l.id,
+        from: l.a,
+        to: l.b,
+        color: { color: P.edge, highlight: P.edgeHi, hover: P.edgeHi },
+        width: 1.5,
+        hoverWidth: 1.5,
+        label: " ",
+        smooth: { enabled: true, type: "continuous", roundness: 0.42 },
+        arrows: { to: { enabled: false } },
+        font: {
+          face: "DejaVu Sans Mono",
+          size: 9,
+          color: P.labelEdge,
+          strokeWidth: 2,
+          strokeColor: P.labelHalo,
+          align: "horizontal"
+        }
+      };
+    });
+
+    LINKS.forEach(function (l) {
+      [["fwd", l.a, l.b, P.fwd], ["ret", l.b, l.a, P.ret]].forEach(function (cfg) {
+        var id = overlayId(cfg[1], cfg[2]);
+        OV_META[id] = { a: cfg[1], b: cfg[2], dir: cfg[0] };
+        edgeData.push({
+          id: id,
+          from: cfg[1],
+          to: cfg[2],
+          hidden: true,
+          color: { color: cfg[3], highlight: cfg[3], hover: cfg[3] },
+          width: cfg[0] === "fwd" ? 3.4 : 3.2,
+          hoverWidth: cfg[0] === "fwd" ? 3.4 : 3.2,
+          label: " ",
+          dashes: false,
+          smooth: { enabled: true, type: "curvedCW", roundness: 0.22 },
+          arrows: { to: { enabled: true, scaleFactor: 0.55, type: "arrow" } },
+          selectionWidth: 1,
+          font: {
+            face: "DejaVu Sans Mono",
+            size: 9,
+            color: P.labelEdge,
+            strokeWidth: 2,
+            strokeColor: P.labelHalo
+          }
+        });
+      });
+    });
+
+    return { nodes: nodeData, edges: edgeData };
+  }
+
+  function overlayId(a, b) { return "ov:" + a + ">" + b; }
+
+  function initGraph() {
+    var built = buildElements();
+    nodes = new vis.DataSet(built.nodes);
+    edges = new vis.DataSet(built.edges);
+    var P = palette();
+
+    network = new vis.Network($("#topology"), { nodes: nodes, edges: edges }, {
+      autoResize: true,
+      physics: false,
+      layout: { improvedLayout: false },
+      interaction: {
+        hover: true,
+        dragNodes: true,
+        dragView: true,
+        zoomView: true,
+        tooltipDelay: 250
+      },
+      nodes: {
+        shape: "box",
+        borderWidth: 1.5,
+        margin: 8,
+        shapeProperties: { borderRadius: 12, borderDashes: false },
+        widthConstraint: { minimum: 54, maximum: 54 },
+        heightConstraint: { minimum: 40 },
+        color: { background: P.nodeBg, border: P.nodeBorder },
+        font: { face: "Noto Sans CJK SC", size: 12, color: P.nodeLabel }
+      },
+      groups: {
+        switch: {
+          shape: "box",
+          shapeProperties: { borderRadius: 12 },
+          widthConstraint: { minimum: 54, maximum: 54 },
+          heightConstraint: { minimum: 40 },
+          color: { background: P.nodeBg, border: P.nodeBorder, highlight: { background: P.nodeBg, border: P.secondary } },
+          font: { face: "Noto Sans CJK SC", size: 12, color: P.nodeLabel },
+          borderWidth: 1.5,
+          shadow: { enabled: true, color: P.glow, size: 12, x: 0, y: 6 }
+        },
+        host: {
+          shape: "circle",
+          size: 19,
+          color: { background: P.nodeBg, border: P.nodeBorder, highlight: { background: P.nodeBg, border: P.secondary } },
+          font: { face: "Noto Sans CJK SC", size: 10, color: P.nodeLabel },
+          borderWidth: 1.5,
+          shadow: { enabled: true, color: P.glow, size: 11, x: 0, y: 5 }
+        }
+      },
+      edges: {
+        color: { color: P.edge, highlight: P.edgeHi, hover: P.edgeHi },
+        width: 1.5,
+        hoverWidth: 1.5,
+        smooth: { enabled: true, type: "continuous", roundness: 0.42 },
+        arrows: { to: { enabled: false } },
+        font: {
+          face: "DejaVu Sans Mono",
+          size: 9,
+          color: P.labelEdge,
+          strokeWidth: 2,
+          strokeColor: P.labelHalo,
+          align: "horizontal"
+        }
+      }
+    });
+
+    network.on("click", onCanvasClick);
+    network.on("hoverNode", function (p) {
+      if (S.mode === "ping") return;
+      if (S.hoverNode === p.node) return;
+      S.hoverNode = p.node;
+      scheduleRecompute();
+    });
+    network.on("blurNode", function () {
+      if (S.hoverNode === null) return;
+      S.hoverNode = null;
+      scheduleRecompute();
+    });
+    network.on("hoverEdge", function (p) {
+      if (S.hoverEdge === p.edge) return;
+      S.hoverEdge = p.edge;
+      setCursor("pointer");
+      scheduleRecompute();
+    });
+    network.on("blurEdge", function () {
+      if (S.hoverEdge === null) return;
+      S.hoverEdge = null;
+      setCursor("");
+      scheduleRecompute();
+    });
+
+    requestAnimationFrame(function () {
+      network.fit({ animation: false });
+      moveGlider();
+    });
+
+    var resizeTimer = null;
+    var lastSize = { w: 0, h: 0 };
+    var ro = new ResizeObserver(function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        if (!network) return;
+        var el = $("#stage");
+        var w = el.clientWidth;
+        var h = el.clientHeight;
+        network.setSize("100%", "100%");
+        if (Math.abs(w - lastSize.w) > 8 || Math.abs(h - lastSize.h) > 8) {
+          lastSize.w = w;
+          lastSize.h = h;
+          network.fit({ animation: false });
+        }
+        network.redraw();
+        moveGlider();
+      }, 160);
+    });
+    ro.observe($("#stage"));
+  }
+
+  function setCursor(v) {
+    var stage = $("#stage");
+    var topo = $("#topology");
+    if (stage) stage.style.cursor = v;
+    if (topo) topo.style.cursor = v;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 渲染管线：状态 → 样式 → 批量提交
+   * ------------------------------------------------------------------ */
+  var rafQueued = false;
+
+  function scheduleRecompute() {
+    if (rafQueued) return;
+    rafQueued = true;
+    requestAnimationFrame(function () {
+      rafQueued = false;
+      recompute(false);
+    });
+  }
+
+  function focusInfo() {
+    if (S.mode === "ping") return null;
+    var f = S.hoverNode || S.focusNode;
+    if (!f) return null;
+    var ns = {};
+    ns[f] = true;
+    (ADJ[f] || []).forEach(function (nb) { ns[nb] = true; });
+    var es = {};
+    LINKS.forEach(function (l) {
+      if (l.a === f || l.b === f) es[l.id] = true;
+    });
+    return { node: f, nodes: ns, edges: es };
+  }
+
+  function computeTop3() {
+    var out = {};
+    S.rates.map(function (r, i) { return { r: r, i: i }; })
+      .sort(function (a, b) { return b.r - a.r; })
+      .slice(0, 3)
+      .forEach(function (x) { out[LINKS[x.i].id] = true; });
+    return out;
+  }
+
+  function styleForNode(n, focus) {
+    var P = palette();
+    var onPath = S.mode === "ping" && S.ping.active && !!S.ping.shown[n.id];
+    var dimPing = S.mode === "ping" && S.ping.active && !onPath;
+    var dimFocus = !!(focus && !focus.nodes[n.id]);
+    var isHover = S.hoverNode === n.id;
+
+    var bg = dimPing ? P.dimNodeBg : P.nodeBg;
+    var border = P.nodeBorder;
+    var shadowColor = P.glow;
+    var shadowSize = n.group === "host" ? 11 : 12;
+
+    if (dimPing) {
+      border = P.mutedBorder;
+      shadowSize = 0;
+      shadowColor = "rgba(0,0,0,0)";
+    }
+    if (onPath) {
+      border = P.fwd;
+      shadowColor = P.fwd;
+      shadowSize = n.group === "host" ? 16 : 18;
+    }
+    if (isHover) {
+      border = P.secondary;
+      shadowSize = Math.max(shadowSize, 18);
+    }
+
+    return {
+      color: {
+        background: bg,
+        border: border,
+        highlight: { background: P.nodeBg, border: P.secondary }
+      },
+      font: {
+        color: dimPing ? P.dimLabel : P.nodeLabel,
+        size: n.group === "host" ? 10 : 12
+      },
+      shadow: { enabled: shadowSize > 0, color: shadowColor, size: shadowSize, x: 0, y: 5 },
+      opacity: dimFocus ? 0.18 : 1
+    };
+  }
+
+  function styleForEdge(e, focus, top3) {
+    var P = palette();
+
+    if (e.id.slice(0, 3) === "ov:") {
+      var meta = OV_META[e.id];
+      var visible = !!(S.ping.active && S.ping.visible[e.id]);
+      var w = meta.dir === "fwd" ? 3.4 : 3.2;
+      if (S.ping.active && S.ping.phase === "ret" && meta.dir === "fwd") w = 2.2;
+      return {
+        hidden: !visible,
+        width: w,
+        hoverWidth: w,
+        color: {
+          color: meta.dir === "fwd" ? P.fwd : P.ret,
+          highlight: meta.dir === "fwd" ? P.fwd : P.ret,
+          hover: meta.dir === "fwd" ? P.fwd : P.ret
+        },
+        label: " ",
+        arrows: { to: { enabled: true, scaleFactor: 0.55, type: "arrow" } },
+        shadow: { enabled: S.hoverEdge === e.id, color: P.glow, size: 12, x: 0, y: 0 }
+      };
+    }
+
+    var link = LINK_BY_ID[e.id];
+    var idx = LINK_INDEX[e.id];
+    var r = S.rates[idx] || 0;
+    var hidden = S.mode === "ping" && S.ping.active && !!S.ping.pathLinks[e.id];
+    var width = 1.5;
+    var color = P.edge;
+    var label = " ";
+    var hovered = S.hoverEdge === e.id;
+    var selected = S.selectedEdge === e.id;
+
+    if (S.mode === "traffic") {
+      if (r > 0.02) {
+        width = 1 + Math.min(4, Math.log10(1 + r) * 1.8);
+        color = rateColor(r);
+      }
+      if (top3[e.id] && r > 0.5) label = fmtRate(r) + " Mb/s";
+      if (focus && !focus.edges[e.id]) {
+        color = P.edgeDim;
+        width = 1;
+        label = " ";
+      }
+      if (hovered || selected) {
+        width = Math.max(width, 2.2) + 2;
+        if (r <= 0.02 || (focus && !focus.edges[e.id])) color = P.edgeHi;
+        if (r > 0.02) label = fmtRate(r) + " Mb/s";
+      }
+    } else {
+      color = P.edgeDim;
+      width = 1;
+      if (hovered || selected) {
+        width = 3;
+        color = P.edgeHi;
+      }
+      label = " ";
+    }
+
+    return {
+      hidden: hidden,
+      width: width,
+      hoverWidth: width,
+      color: { color: color, highlight: P.edgeHi, hover: P.edgeHi },
+      label: label,
+      arrows: { to: { enabled: false } },
+      shadow: { enabled: hovered || selected, color: P.glow, size: 10, x: 0, y: 0 }
+    };
+  }
+
+  function recompute(force) {
+    if (!nodes || !edges) return;
+    var focus = focusInfo();
+    var top3 = computeTop3();
+
+    var nBatch = [];
+    ALL_NODES.forEach(function (n) {
+      var st = styleForNode(n, focus);
+      var sig = JSON.stringify(st);
+      if (force || sigNodes.get(n.id) !== sig) {
+        sigNodes.set(n.id, sig);
+        st.id = n.id;
+        nBatch.push(st);
+      }
+    });
+
+    var eBatch = [];
+    edges.get().forEach(function (e) {
+      var st = styleForEdge(e, focus, top3);
+      var sig = JSON.stringify(st);
+      if (force || sigEdges.get(e.id) !== sig) {
+        sigEdges.set(e.id, sig);
+        st.id = e.id;
+        eBatch.push(st);
+      }
+    });
+
+    if (nBatch.length) nodes.update(nBatch);
+    if (eBatch.length) edges.update(eBatch);
+  }
+
+  /* 流量色带：灰 → 淡青 → 青蓝 → 橙 → 红紫 */
+  var RATE_STOPS = [
+    { r: 0.02, rgb: [138, 144, 153] },
+    { r: 0.6,  rgb: [169, 221, 232] },
+    { r: 2,    rgb: [111, 196, 222] },
+    { r: 8,    rgb: [78, 159, 209] },
+    { r: 25,   rgb: [224, 161, 92] },
+    { r: 60,   rgb: [193, 92, 147] },
+    { r: 120,  rgb: [176, 74, 126] }
+  ];
+
+  function rateColor(r) {
+    if (r <= RATE_STOPS[0].r) return rgbStr(RATE_STOPS[0].rgb);
+    var lr = Math.log(r);
+    for (var i = 1; i < RATE_STOPS.length; i++) {
+      var hi = RATE_STOPS[i];
+      if (lr <= Math.log(hi.r)) {
+        var lo = RATE_STOPS[i - 1];
+        var t = (lr - Math.log(lo.r)) / (Math.log(hi.r) - Math.log(lo.r));
+        return rgbStr([
+          Math.round(lo.rgb[0] + (hi.rgb[0] - lo.rgb[0]) * t),
+          Math.round(lo.rgb[1] + (hi.rgb[1] - lo.rgb[1]) * t),
+          Math.round(lo.rgb[2] + (hi.rgb[2] - lo.rgb[2]) * t)
+        ]);
+      }
+    }
+    var last = RATE_STOPS[RATE_STOPS.length - 1];
+    return rgbStr(last.rgb);
+  }
+
+  function rgbStr(c) { return "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")"; }
+
+  function fmtRate(r) { return r < 10 ? r.toFixed(1) : String(Math.round(r)); }
+
+  /* ------------------------------------------------------------------ *
+   * 流量模式（模拟数据；Ping 模式下彻底冻结）
+   * ------------------------------------------------------------------ */
+  var sparkValues = [];
+
+  function seedTraffic() {
+    S.rates = LINKS.map(function (_, i) {
+      // 预置三条不同量级的链路，首屏就能看到灰 → 青 → 橙 → 红紫的整条色带
+      if (i === 1) return 58;
+      if (i === 6) return 22;
+      if (i === 9) return 34;
+      if (i % 5 === 0) return 0;
+      return 0.6 + Math.random() * 3.6 + (i < 4 ? Math.random() * 7 : 0);
+    });
+  }
+
+  function tickTraffic() {
+    if (S.mode !== "traffic") return;
+    for (var i = 0; i < S.rates.length; i++) {
+      if (Math.random() < 0.09) {
+        S.rates[i] = 0;
+      } else {
+        S.rates[i] = Math.max(0.12, S.rates[i] * (0.58 + Math.random() * 0.82));
+        if (Math.random() < 0.12) S.rates[i] = 14 + Math.random() * 76;
+      }
+    }
+    recompute();
+    updateStats();
+    updateOpenPanels();
+  }
+
+  function startTraffic() {
+    stopTraffic();
+    trafficTimer = setInterval(tickTraffic, 2000);
+  }
+
+  function stopTraffic() {
+    if (trafficTimer) clearInterval(trafficTimer);
+    trafficTimer = null;
+  }
+
+  function updateStats() {
+    var total = S.rates.reduce(function (a, b) { return a + b; }, 0);
+    setNum($("#thrValue"), total >= 100 ? total.toFixed(0) : total.toFixed(1));
+    setNum($("#rxValue"), (total * 0.54).toFixed(1) + " Mbps");
+    setNum($("#txValue"), (total * 0.46).toFixed(1) + " Mbps");
+    setNum($("#activeValue"), String(S.rates.filter(function (r) { return r > 0.5; }).length) + " / 16");
+    $("#sparkNow").textContent = total.toFixed(1);
+    sparkValues.push(total);
+    if (sparkValues.length > 24) sparkValues.shift();
+    drawSpark();
+  }
+
+  function setNum(el, text) {
+    if (!el || el.textContent === text) return;
+    el.textContent = text;
+    el.classList.remove("is-flash");
+    void el.offsetWidth;
+    el.classList.add("is-flash");
+    setTimeout(function () { el.classList.remove("is-flash"); }, 760);
+  }
+
+  function drawSpark() {
+    var line = $("#sparkLine");
+    var area = $("#sparkArea");
+    var dot = $("#sparkDot");
+    if (!line || !area || !dot) return;
+    var vals = sparkValues.slice();
+    while (vals.length < 2) vals.push(0);
+    var max = Math.max(10, Math.max.apply(null, vals));
+    var w = 240, h = 52, padTop = 5;
+    var pts = vals.map(function (v, i) {
+      var x = (i / (vals.length - 1)) * w;
+      var y = h - (v / max) * (h - padTop) - 1;
+      return [x, Math.max(padTop, Math.min(h - 1, y))];
+    });
+    var d = pts.map(function (p, i) {
+      return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+    }).join(" ");
+    line.setAttribute("d", d);
+    area.setAttribute("d", d + " L" + w + " " + h + " L0 " + h + " Z");
+    var last = pts[pts.length - 1];
+    dot.setAttribute("cx", last[0].toFixed(1));
+    dot.setAttribute("cy", last[1].toFixed(1));
+  }
+
+  /* ------------------------------------------------------------------ *
+   * BFS 路径
+   * ------------------------------------------------------------------ */
+  function bfsPath(src, dst) {
+    var prev = {};
+    var seen = {};
+    prev[src] = null;
+    seen[src] = true;
+    var q = [src];
+    while (q.length) {
+      var u = q.shift();
+      if (u === dst) break;
+      var nbrs = ADJ[u] || [];
+      for (var i = 0; i < nbrs.length; i++) {
+        var v = nbrs[i];
+        if (!seen[v]) {
+          seen[v] = true;
+          prev[v] = u;
+          q.push(v);
+        }
+      }
+    }
+    if (!seen[dst]) return [];
+    var path = [];
+    var cur = dst;
+    while (cur !== null) {
+      path.unshift(cur);
+      cur = prev[cur];
+    }
+    return path;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Ping 播放器：rAF 单时钟 + DOM 光点 + 逐跳显隐
+   * ------------------------------------------------------------------ */
+  function buildTimeline(path) {
+    var ev = [];
+    var t = 0;
+    var hops = path.length - 1;
+
+    for (var i = 0; i < hops; i++) {
+      ev.push({ at: t, kind: "hop", dir: "fwd", from: path[i], to: path[i + 1], i: i, total: hops });
+      t += HOP;
+    }
+    ev.push({ at: t, kind: "flash", node: path[path.length - 1] });
+    t += FLASH + HOLD;
+
+    for (var j = hops - 1; j >= 0; j--) {
+      ev.push({
+        at: t, kind: "hop", dir: "ret",
+        from: path[j + 1], to: path[j],
+        i: hops - 1 - j, total: hops
+      });
+      t += HOP;
+    }
+    ev.push({ at: t, kind: "done" });
+    return { events: ev, total: t + 700 };
+  }
+
+  function startPing() {
+    if (!network) return;
+    stopPing(false);
+
+    var P = S.ping;
+    var path = bfsPath(P.src, P.dst);
+    if (path.length < 2) {
+      addTerm("ERR", "ret", "源与目的之间没有可用路径");
+      return;
+    }
+
+    P.path = path;
+    P.pathNodes = {};
+    P.pathLinks = {};
+    path.forEach(function (id) { P.pathNodes[id] = true; });
+    for (var i = 0; i < path.length - 1; i++) {
+      var l = linkBetween(path[i], path[i + 1]);
+      if (l) P.pathLinks[l.id] = true;
+    }
+
+    P.active = true;
+    P.playing = true;
+    P.phase = "fwd";
+    P.visible = {};
+    P.shown = {};
+    P.shown[path[0]] = true;
+    P.dot = null;
+    var tl = buildTimeline(path);
+    P.events = tl.events;
+    P.total = tl.total;
+    P.t0 = performance.now();
+    P.elapsed = 0;
+    P.idx = 0;
+
+    updateTermTitle();
+    clearTerminal();
+    recompute(true);
+
+    P.raf = requestAnimationFrame(pingTick);
+  }
+
+  function pingTick(now) {
+    var P = S.ping;
+    if (!P.playing) return;
+    P.elapsed = now - P.t0;
+
+    while (P.idx < P.events.length && P.events[P.idx].at <= P.elapsed) {
+      firePingEvent(P.events[P.idx++]);
+    }
+
+    updateDot();
+
+    if (P.elapsed < P.total) {
+      P.raf = requestAnimationFrame(pingTick);
+    } else {
+      P.playing = false;
+      P.raf = null;
+      P.dot = null;
+      $("#pingDot").hidden = true;
+    }
+  }
+
+  function firePingEvent(ev) {
+    var P = S.ping;
+    if (ev.kind === "hop") {
+      P.visible[overlayId(ev.from, ev.to)] = true;
+      P.shown[ev.to] = true;
+      if (ev.dir === "ret") P.phase = "ret";
+      P.dot = { from: ev.from, to: ev.to, start: ev.at, dur: HOP, dir: ev.dir };
+      logHop(ev);
+      pulseNode(ev.to, ev.dir === "fwd" && ev.i === ev.total - 1 ? "dest" : (ev.dir === "ret" ? "ret" : "via"));
+      recompute();
+    } else if (ev.kind === "flash") {
+      pulseNode(ev.node, "dest");
+      addTerm("DEL", "ok", ev.node + " 收到 ICMP Echo Request · 准备回送 Reply");
+    } else if (ev.kind === "done") {
+      P.phase = "done";
+      P.dot = null;
+      $("#pingDot").hidden = true;
+      addTerm("OK", "ok", "往返完成 · 去程 " + (P.path.length - 1) + " 跳 / 回程 " + (P.path.length - 1) + " 跳 · 0% 丢包");
+      var cursor = document.createElement("div");
+      cursor.className = "term-line";
+      cursor.innerHTML = '<span class="t-time">&gt;</span><span class="t-text">等待重播<span class="term-cursor"></span></span>';
+      $("#termBody").appendChild(cursor);
+      $("#termBody").scrollTop = $("#termBody").scrollHeight;
+    }
+  }
+
+  function logHop(ev) {
+    var step = "[" + (ev.i + 1) + "/" + ev.total + "] ";
+    if (ev.dir === "fwd") {
+      if (ev.i === 0) {
+        addTerm("REQ", "", S.ping.src + " 发送 ICMP Echo Request · 目的 " + S.ping.dst);
+      } else if (ev.i === ev.total - 1) {
+        addTerm("DEL", "", step + ev.from + " → " + ev.to + " · 交付主机");
+      } else {
+        addTerm("FWD", "", step + ev.from + " → " + ev.to + " · 沿生成树转发");
+      }
+    } else {
+      addTerm("RET", "ret", step + ev.from + " → " + ev.to + " · Echo Reply");
+    }
+  }
+
+  function updateDot() {
+    var P = S.ping;
+    var dot = $("#pingDot");
+    if (REDUCE_MOTION || !P.playing || !P.dot) {
+      if (dot) dot.hidden = true;
+      return;
+    }
+    var d = P.dot;
+    var t = Math.max(0, Math.min(1, (P.elapsed - d.start) / d.dur));
+    var pos = network.getPositions([d.from, d.to]);
+    var p0 = pos[d.from];
+    var p1 = pos[d.to];
+    var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    // 与 vis 的 curvedCW 使用同一 via 点，光点贴着弧线走，而不是走弦。
+    var dx = p1.x - p0.x;
+    var dy = p0.y - p1.y;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var roundness = 0.22;
+    var u = (Math.atan2(dy, dx) + (0.5 * roundness + 0.5) * Math.PI) % (2 * Math.PI);
+    var via = {
+      x: p0.x + (0.5 * roundness + 0.5) * len * Math.sin(u),
+      y: p0.y + (0.5 * roundness + 0.5) * len * Math.cos(u)
+    };
+    var mt = 1 - e;
+    var canvasPt = {
+      x: mt * mt * p0.x + 2 * mt * e * via.x + e * e * p1.x,
+      y: mt * mt * p0.y + 2 * mt * e * via.y + e * e * p1.y
+    };
+    var dom = network.canvasToDOM(canvasPt);
+    var x = dom.x;
+    var y = dom.y;
+    dot.hidden = false;
+    dot.className = "ping-dot " + d.dir;
+    dot.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
+  }
+
+  function pulseNode(id, kind) {
+    if (!network) return;
+    var pos = network.getPositions([id])[id];
+    if (!pos) return;
+    var dom = network.canvasToDOM(pos);
+    var el = document.createElement("i");
+    el.className = "node-pulse " + (kind || "");
+    el.style.left = dom.x + "px";
+    el.style.top = dom.y + "px";
+    $("#pingLayer").appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 800);
+  }
+
+  function stopPing(clearLogs) {
+    var P = S.ping;
+    if (P.raf) cancelAnimationFrame(P.raf);
+    P.raf = null;
+    P.playing = false;
+    P.active = false;
+    P.phase = "idle";
+    P.visible = {};
+    P.shown = {};
+    P.pathLinks = {};
+    P.pathNodes = {};
+    P.dot = null;
+    P.idx = 0;
+    $("#pingDot").hidden = true;
+    $$(".node-pulse").forEach(function (el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    });
+    if (clearLogs) clearTerminal();
+    if (network) recompute(true);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 终端
+   * ------------------------------------------------------------------ */
+  function clockText() {
+    var d = new Date();
+    function p(n, w) { return String(n).padStart(w || 2, "0"); }
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()) + "." + p(d.getMilliseconds(), 3);
+  }
+
+  function clockShort() {
+    var d = new Date();
+    function p(n) { return String(n).padStart(2, "0"); }
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+
+  function addTerm(tag, cls, text) {
+    var body = $("#termBody");
+    var line = document.createElement("div");
+    line.className = "term-line";
+    line.innerHTML =
+      '<span class="t-time">' + clockText() + '</span>' +
+      '<span class="t-tag ' + (cls || "") + '">' + tag + '</span>' +
+      '<span class="t-text"></span>';
+    line.lastChild.textContent = text;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+    // 拖动过的终端在日志变长后可能越过 stage 下沿：长高时向上收，
+    // 让最新一行始终留在可视区（未拖动时仍由 CSS 的 bottom 锚定）。
+    requestAnimationFrame(function () { ensurePanelInView("terminal"); });
+  }
+
+  function clearTerminal() {
+    $("#termBody").innerHTML = "";
+  }
+
+  function updateTermTitle() {
+    $("#termTitle").textContent = "转发终端 · " + S.ping.src + " → " + S.ping.dst;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 模式切换
+   * ------------------------------------------------------------------ */
+  function enterPing() {
+    stopTraffic();
+    S.mode = "ping";
+    document.body.classList.add("mode-ping");
+    S.hoverNode = null;
+    S.focusNode = null;
+    S.hoverEdge = null;
+    setCursor("");
+    hideInspector();
+    hideEdge();
+    startPing();
+    ensurePanelInView("terminal");
+    updateChrome();
+  }
+
+  function leavePing() {
+    stopPing(true);
+    S.mode = "traffic";
+    document.body.classList.remove("mode-ping");
+    S.hoverNode = null;
+    S.focusNode = null;
+    S.hoverEdge = null;
+    setCursor("");
+    recompute(true);
+    updateStats();
+    startTraffic();
+    updateChrome();
+  }
+
+  function updateChrome() {
+    var chip = $("#modeChipText");
+    var note = $("#modeNote");
+    if (S.mode === "ping") {
+      chip.textContent = "Ping 演示 · 轮询已冻结";
+      note.textContent = "去程沿路径逐跳点亮青蓝光点，到达后停顿 0.5s；回程沿原路以绿色光点返回。可切换源/目的主机或点 ↻ 重播。";
+    } else {
+      chip.textContent = "实时流量 · 每 2s 轮询";
+      note.textContent = "以 2 秒为周期采样链路吞吐，颜色与线宽随流量变化；点击节点看流表，点击链路看复合权重。";
+    }
+  }
+
+  function setMode(next) {
+    if (next === S.mode) return;
+    $$(".mode-switch button").forEach(function (btn) {
+      var on = btn.dataset.mode === next;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    moveGlider();
+    if (next === "ping") enterPing();
+    else leavePing();
+  }
+
+  $$(".mode-switch button").forEach(function (btn) {
+    btn.addEventListener("click", function () { setMode(btn.dataset.mode); });
+  });
+
+  function moveGlider() {
+    var active = $(".mode-switch button.is-active");
+    var glider = $("#modeGlider");
+    if (!active || !glider) return;
+    glider.style.width = active.offsetWidth + "px";
+    glider.style.transform = "translateX(" + (active.offsetLeft - 4) + "px)";
+  }
+  window.addEventListener("resize", moveGlider);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveGlider);
+
+  /* Ping 端点与重播 */
+  function onEndpointChange(ev) {
+    var src = $("#pingSrc").value;
+    var dst = $("#pingDst").value;
+    if (src === dst) {
+      var other = HOSTS.filter(function (h) { return h !== src; })[0];
+      if (ev && ev.target && ev.target.id === "pingSrc") {
+        dst = other;
+        $("#pingDst").value = other;
+      } else {
+        src = other;
+        $("#pingSrc").value = other;
+      }
+    }
+    S.ping.src = src;
+    S.ping.dst = dst;
+    updateTermTitle();
+    if (S.mode === "ping") startPing();
+  }
+
+  $("#pingSrc").addEventListener("change", onEndpointChange);
+  $("#pingDst").addEventListener("change", onEndpointChange);
+  $("#pingReplay").addEventListener("click", function () {
+    if (S.mode !== "ping") return;
+    startPing();
+  });
+
+  /* ------------------------------------------------------------------ *
+   * 节点检查器 + 流表
+   * ------------------------------------------------------------------ */
+  function parseDpid(id) { return parseInt(id.slice(1), 10) || 1; }
+
+  function fetchJSON(url, ms) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms || 1400);
+    return fetch(url, { cache: "no-store", signal: ctrl.signal })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  function formatMatch(m) {
+    if (!m) return "*";
+    if (typeof m === "string") return m;
+    var parts = [];
+    Object.keys(m).forEach(function (k) {
+      var v = m[k];
+      if (v === undefined || v === null || v === "") return;
+      if (Array.isArray(v)) v = v.join("/");
+      parts.push(k + "=" + v);
+    });
+    return parts.length ? parts.join(", ") : "*";
+  }
+
+  function formatActions(a) {
+    if (!a) return "—";
+    if (Array.isArray(a)) return a.join(" ");
+    return String(a);
+  }
+
+  function normalizeFlows(data, dpid) {
+    var val = null;
+    if (data) {
+      if (data[String(dpid)] !== undefined) val = data[String(dpid)];
+      else if (data[dpid] !== undefined) val = data[dpid];
+      else {
+        var k = Object.keys(data)[0];
+        if (k !== undefined) val = data[k];
+      }
+    }
+    var list = Array.isArray(val) ? val : (val && Array.isArray(val.flow) ? val.flow : null);
+    if (!list) throw new Error("no flow array");
+    return list.map(function (f) {
+      return {
+        priority: Number(f.priority) || 0,
+        match: formatMatch(f.match),
+        actions: formatActions(f.actions),
+        packets: Number(f.packet_count) || 0,
+        bytes: Number(f.byte_count) || 0
+      };
+    }).sort(function (a, b) { return b.priority - a.priority; }).slice(0, 80);
+  }
+
+  function mockFlows(dpid) {
+    var base = 20 + dpid * 13;
+    return [
+      {
+        priority: 65535,
+        match: "eth_type=0x88cc",
+        actions: "CONTROLLER",
+        packets: 1200 + base * 7,
+        bytes: (1200 + base * 7) * 42
+      },
+      {
+        priority: 200,
+        match: "in_port=1, eth_dst=00:00:00:00:00:04",
+        actions: "OUTPUT:3",
+        packets: 48 + base,
+        bytes: (48 + base) * 98
+      },
+      {
+        priority: 200,
+        match: "in_port=3, eth_dst=00:00:00:00:00:01",
+        actions: "OUTPUT:1",
+        packets: 41 + base,
+        bytes: (41 + base) * 98
+      },
+      {
+        priority: 100,
+        match: "in_port=2, eth_type=0x0800",
+        actions: "OUTPUT:4",
+        packets: 12 + dpid,
+        bytes: (12 + dpid) * 1514
+      },
+      {
+        priority: 0,
+        match: "*",
+        actions: "CONTROLLER",
+        packets: 7 + dpid,
+        bytes: (7 + dpid) * 64
+      }
+    ];
+  }
+
+  function setFlowBusy(busy) {
+    var btn = $("#flowRefresh");
+    if (!btn) return;
+    btn.classList.toggle("is-spinning", !!busy);
+    btn.disabled = !!busy;
+  }
+
+  function renderFlowRows(rows) {
+    var tbody = $("#flowRows");
+    tbody.innerHTML = "";
+    rows.forEach(function (r) {
+      var tr = document.createElement("tr");
+      var td;
+
+      td = document.createElement("td");
+      td.textContent = String(r.priority);
+      tr.appendChild(td);
+
+      td = document.createElement("td");
+      td.className = "match";
+      td.textContent = r.match;
+      td.title = r.match;
+      tr.appendChild(td);
+
+      td = document.createElement("td");
+      td.className = "actions";
+      td.textContent = r.actions;
+      td.title = r.actions;
+      tr.appendChild(td);
+
+      td = document.createElement("td");
+      td.textContent = String(r.packets);
+      tr.appendChild(td);
+
+      td = document.createElement("td");
+      td.textContent = fmtBytes(r.bytes);
+      td.title = String(r.bytes) + " B";
+      tr.appendChild(td);
+
+      tbody.appendChild(tr);
+    });
+
+    var empty = $("#flowEmpty");
+    empty.hidden = rows.length > 0;
+    empty.textContent = rows.length ? "" : "该交换机当前没有流表项";
+  }
+
+  function refreshFlows(dpid) {
+    if (!dpid) return;
+    setFlowBusy(true);
+    var req = S.inspectNode;
+
+    var task;
+    if (S.flowSource === "mock") {
+      task = Promise.resolve({ rows: mockFlows(dpid), real: false });
+    } else {
+      task = fetchJSON("/stats/flow/" + dpid, 1600)
+        .then(function (data) {
+          return { rows: normalizeFlows(data, dpid), real: true };
+        })
+        .catch(function () {
+          return { rows: mockFlows(dpid), real: false };
+        });
+    }
+
+    task.then(function (res) {
+      setFlowBusy(false);
+      if (S.inspectNode !== req) return;
+      renderFlowRows(res.rows);
+      ensurePanelInView("inspector");
+      $("#flowMeta").textContent =
+        res.rows.length + " 条 · " + clockShort() + (res.real ? " · Ryu 实时" : " · 离线模拟");
+      if (res.real) {
+        RYU_ONLINE = true;
+        setSrcStatus("on", "Ryu 实时");
+      } else {
+        RYU_ONLINE = false;
+        setSrcStatus("off", "模拟数据");
+      }
+    });
+  }
+
+  function setFlowSource(src) {
+    S.flowSource = src === "mock" ? "mock" : "auto";
+    localStorage.setItem(FLOWSRC_KEY, S.flowSource);
+    $$(".src-toggle button").forEach(function (b) {
+      b.classList.toggle("is-active", b.dataset.src === S.flowSource);
+    });
+    if (S.inspectNode && NODE_BY_ID[S.inspectNode].group === "switch") {
+      refreshFlows(parseDpid(S.inspectNode));
+    }
+  }
+
+  $$(".src-toggle button").forEach(function (b) {
+    b.addEventListener("click", function () { setFlowSource(b.dataset.src); });
+  });
+
+  function setSrcStatus(kind, text) {
+    $("#srcStatus").textContent = text;
+    $("#srcDot").classList.toggle("is-off", kind === "off");
+  }
+
+  function rateForNode(id) {
+    if (!id) return 0;
+    if (id.charAt(0) === "h") {
+      var l = LINKS.filter(function (x) { return x.a === id || x.b === id; })[0];
+      return l ? (S.rates[LINK_INDEX[l.id]] || 0) : 0;
+    }
+    var sum = 0;
+    LINKS.forEach(function (x) {
+      if (x.a === id || x.b === id) sum += S.rates[LINK_INDEX[x.id]] || 0;
+    });
+    return sum;
+  }
+
+  function showNode(id) {
+    var n = NODE_BY_ID[id];
+    if (!n) return;
+    var isHost = n.group === "host";
+    S.focusNode = id;
+    S.hoverNode = null;
+    S.selectedEdge = null;
+    hideEdge();
+    S.inspectNode = id;
+
+    $("#inspKind").textContent = isHost ? "主机节点" : "交换机节点";
+    $("#inspName").textContent = id;
+
+    if (isHost) {
+      var l = LINKS.filter(function (x) { return x.a === id || x.b === id; })[0];
+      var sw = l ? (l.a === id ? l.b : l.a) : "—";
+      $("#inspDpid").textContent = "—";
+      $("#inspPorts").textContent = sw + "-eth0";
+      $("#inspRate").textContent = rateForNode(id).toFixed(1) + " Mbps";
+      $("#flowWrap").hidden = true;
+      $("#flowRefresh").style.display = "none";
+      $("#flowMeta").textContent = "MAC 00:00:00:00:00:0" + id.slice(1);
+    } else {
+      var dpid = parseDpid(id);
+      $("#inspDpid").textContent = String(dpid);
+      $("#inspPorts").textContent = "度 " + (ADJ[id] || []).length;
+      $("#inspRate").textContent = rateForNode(id).toFixed(1) + " Mbps";
+      $("#flowWrap").hidden = false;
+      $("#flowRefresh").style.display = "";
+      refreshFlows(dpid);
+    }
+
+    var insp = $("#nodeInspector");
+    insp.style.transform = "";
+    insp.classList.add("is-open");
+    ensurePanelInView("inspector");
+    hideEdge();
+    recompute();
+  }
+
+  function hideInspector() {
+    var insp = $("#nodeInspector");
+    if (!insp) return;
+    insp.classList.remove("is-open");
+    insp.style.transform = "";
+    S.inspectNode = null;
+    setFlowBusy(false);
+  }
+
+  function updateOpenPanels() {
+    if (S.inspectNode) {
+      $("#inspRate").textContent = rateForNode(S.inspectNode).toFixed(1) + " Mbps";
+    }
+    if (S.selectedEdge) {
+      var l = LINK_BY_ID[S.selectedEdge];
+      if (l) {
+        var r = S.rates[LINK_INDEX[l.id]] || 0;
+        $("#epRate").textContent = S.mode === "ping"
+          ? "已冻结 · " + r.toFixed(1) + " Mbps"
+          : (r * 0.54).toFixed(1) + " ↓ / " + (r * 0.46).toFixed(1) + " ↑ Mbps";
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 边信息弹窗
+   * ------------------------------------------------------------------ */
+  function physicalLink(edgeId) {
+    if (LINK_BY_ID[edgeId]) return LINK_BY_ID[edgeId];
+    var meta = OV_META[edgeId];
+    if (meta) return linkBetween(meta.a, meta.b);
+    return null;
+  }
+
+  function showEdge(edgeId, point) {
+    var link = physicalLink(edgeId);
+    if (!link) return;
+    var m = LINK_METRICS[link.id];
+
+    S.selectedEdge = link.id;
+    S.focusNode = null;
+    S.hoverNode = null;
+    hideInspector();
+
+    $("#epTitle").textContent = link.a + " ⇄ " + link.b;
+    $("#epPorts").textContent = portLabel(link.a, link.id) + "  ⇄  " + portLabel(link.b, link.id);
+    $("#epBw").textContent = m.bw + " Mbps";
+    $("#epDelay").textContent = m.delay.toFixed(1) + " ms";
+    $("#epLoss").textContent = (m.loss * 100).toFixed(3) + " %";
+    $("#epCost").textContent = m.weight.toFixed(3);
+
+    var r = S.rates[LINK_INDEX[link.id]] || 0;
+    $("#epRate").textContent = S.mode === "ping"
+      ? "已冻结 · " + r.toFixed(1) + " Mbps"
+      : (r * 0.54).toFixed(1) + " ↓ / " + (r * 0.46).toFixed(1) + " ↑ Mbps";
+
+    var mst = $("#epMst");
+    if (MST_MARK[link.id]) {
+      mst.textContent = "MST 成员";
+      mst.className = "badge on";
+    } else {
+      mst.textContent = "非 MST";
+      mst.className = "badge";
+    }
+    var state = $("#epState");
+    state.textContent = "正常";
+    state.className = "badge ok";
+
+    var pop = $("#edgePopover");
+    pop.classList.add("is-open");
+    pop.style.transform = "";
+    if (panelPos.edge && !mqMobile.matches) {
+      placePanel(pop, panelPos.edge.left, panelPos.edge.top);
+    } else {
+      positionPopover(pop, point);
+    }
+
+    recompute();
+  }
+
+  function positionPopover(pop, point) {
+    var stage = $("#stage");
+    var x = point && typeof point.x === "number" ? point.x : stage.clientWidth / 2;
+    var y = point && typeof point.y === "number" ? point.y : stage.clientHeight / 2;
+    var w = pop.offsetWidth;
+    var h = pop.offsetHeight;
+    var left = x + 18;
+    var top = y + 18;
+    if (left + w > stage.clientWidth - 12) left = x - w - 18;
+    if (top + h > stage.clientHeight - 12) top = y - h - 18;
+    left = Math.max(10, Math.min(left, stage.clientWidth - w - 10));
+    top = Math.max(10, Math.min(top, stage.clientHeight - h - 10));
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+  }
+
+  function hideEdge() {
+    var pop = $("#edgePopover");
+    if (!pop) return;
+    pop.classList.remove("is-open");
+    pop.style.transform = "";
+    if (S.selectedEdge !== null) S.selectedEdge = null;
+  }
+
+  function onCanvasClick(p) {
+    if (p.nodes && p.nodes.length) {
+      showNode(p.nodes[0]);
+      return;
+    }
+    if (p.edges && p.edges.length) {
+      showEdge(p.edges[0], p.pointer && p.pointer.DOM);
+      return;
+    }
+    var id = null;
+    try {
+      id = p.pointer ? network.getEdgeAt(p.pointer.DOM) : null;
+    } catch (err) { id = null; }
+    if (id) {
+      showEdge(id, p.pointer.DOM);
+      return;
+    }
+    clearAll();
+  }
+
+  function clearAll() {
+    S.focusNode = null;
+    S.hoverNode = null;
+    S.hoverEdge = null;
+    S.selectedEdge = null;
+    setCursor("");
+    hideInspector();
+    hideEdge();
+    recompute();
+  }
+
+  $("#inspClose").addEventListener("click", function () {
+    S.focusNode = null;
+    hideInspector();
+    recompute();
+  });
+  $("#epClose").addEventListener("click", hideEdge);
+  $("#flowRefresh").addEventListener("click", function () {
+    if (S.inspectNode && NODE_BY_ID[S.inspectNode].group === "switch") {
+      refreshFlows(parseDpid(S.inspectNode));
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") clearAll();
+  });
+
+  /* ------------------------------------------------------------------ *
+   * 鼠标光晕 / 背景视差 / 3D 倾斜
+   * ------------------------------------------------------------------ */
+  function initPointerGlow() {
+    if (REDUCE_MOTION || COARSE) {
+      $("#pointerGlow").classList.add("is-hidden");
+      return;
+    }
+    var glow = $("#pointerGlow");
+    var mesh = $("#mesh");
+    var mx = window.innerWidth / 2;
+    var my = window.innerHeight / 3;
+    var raf = null;
+
+    window.addEventListener("pointermove", function (e) {
+      mx = e.clientX;
+      my = e.clientY;
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = null;
+        glow.style.transform = "translate3d(" + (mx - 360) + "px," + (my - 360) + "px,0)";
+        mesh.style.setProperty("--px", ((mx / window.innerWidth) - 0.5).toFixed(3));
+        mesh.style.setProperty("--py", ((my / window.innerHeight) - 0.5).toFixed(3));
+      });
+    }, { passive: true });
+
+    glow.style.transform = "translate3d(" + (mx - 360) + "px," + (my - 360) + "px,0)";
+  }
+
+  function bindTilt(el, maxDeg, canTilt) {
+    if (REDUCE_MOTION || COARSE || !el) return;
+    var raf = null;
+    var enabled = canTilt || function () { return el.classList.contains("is-open"); };
+    el.addEventListener("pointermove", function (e) {
+      if (!enabled() || el.classList.contains("is-dragging")) return;
+      if (el.__tiltSuppress && Date.now() < el.__tiltSuppress) return;
+      var r = el.getBoundingClientRect();
+      var lx = (e.clientX - r.left) / r.width - 0.5;
+      var ly = (e.clientY - r.top) / r.height - 0.5;
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = null;
+        if (el.classList.contains("is-dragging")) return;
+        if (el.__tiltSuppress && Date.now() < el.__tiltSuppress) return;
+        el.style.transform =
+          "perspective(900px) rotateX(" + (-ly * maxDeg).toFixed(2) + "deg)" +
+          " rotateY(" + (lx * maxDeg).toFixed(2) + "deg)";
+      });
+    });
+    el.addEventListener("pointerleave", function () {
+      el.style.transform = "";
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Ryu 探测
+   * ------------------------------------------------------------------ */
+  function probeRyu() {
+    fetchJSON("/stats/switches", 1400).then(function () {
+      RYU_ONLINE = true;
+      setSrcStatus("on", "Ryu 实时");
+    }).catch(function () {
+      RYU_ONLINE = false;
+      setSrcStatus("off", "模拟数据");
+    });
+  }
+
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return String(n);
+    if (n < 1048576) return (n / 1024).toFixed(1) + " K";
+    return (n / 1048576).toFixed(2) + " M";
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 启动
+   * ------------------------------------------------------------------ */
+  function boot() {
+    if (typeof vis === "undefined" || !vis.Network) {
+      document.body.innerHTML =
+        '<div style="padding:40px;font-family:sans-serif;color:#a33">' +
+        'vis-network 未加载：确认 ui-demo.html 与 vis-network.min.js 位于同一目录。</div>';
+      return;
+    }
+
+    applyTheme();
+    seedTraffic();
+
+    sparkValues = [];
+    for (var i = 0; i < 23; i++) sparkValues.push(6 + Math.random() * 10);
+
+    initGraph();
+    initPointerGlow();
+    bindTilt($("#nodeInspector"), 3.5);
+    bindTilt($("#edgePopover"), 3.5);
+    bindTilt($("#terminal"), 2, function () { return S.mode === "ping"; });
+    initPanelDrag($("#nodeInspector"), "inspector", $(".insp-head", $("#nodeInspector")));
+    initPanelDrag($("#edgePopover"), "edge", $(".ep-head", $("#edgePopover")));
+    initPanelDrag($("#terminal"), "terminal", $(".term-head", $("#terminal")));
+    requestAnimationFrame(applyStoredPanels);
+
+    S.ping.src = $("#pingSrc").value || "h1";
+    S.ping.dst = $("#pingDst").value || "h4";
+    updateTermTitle();
+    $$(".src-toggle button").forEach(function (b) {
+      b.classList.toggle("is-active", b.dataset.src === S.flowSource);
+    });
+
+    recompute(true);
+    updateStats();
+    startTraffic();
+    updateChrome();
+    probeRyu();
+  }
+
+  // 移动端侧栏
+  var panelToggle = $("#panelToggle");
+  panelToggle.addEventListener("click", function () {
+    var open = $("#sidebar").classList.toggle("is-open");
+    panelToggle.setAttribute("aria-expanded", String(open));
+  });
+
+  // 调试出口（自动化验证用）
+  window.__demo = {
+    get network() { return network; },
+    get nodes() { return nodes; },
+    get edges() { return edges; },
+    get mode() { return S.mode; },
+    get state() { return S; },
+    setMode: setMode,
+    startPing: startPing,
+    showNode: showNode,
+    showEdge: showEdge,
+    clearAll: clearAll,
+    refreshFlows: refreshFlows,
+    setFlowSource: setFlowSource,
+    get flowSource() { return S.flowSource; },
+    resetPanels: resetPanels,
+    get panelPos() { return panelPos; },
+    get timeline() { return { events: S.ping.events, total: S.ping.total }; },
+    get visible() { return S.ping.visible; },
+    get dot() { return S.ping.dot; },
+    get dashHookOk() { return false; },
+    palette: palette
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>

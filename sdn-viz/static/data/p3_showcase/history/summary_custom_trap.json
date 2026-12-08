@@ -1,0 +1,48 @@
+{
+  "topology_id": "demo_custom_trap",
+  "source": "P3 algorithm simulation (offline)",
+  "provenance": "algorithm_simulation",
+  "source_label": "P3 算法推演",
+  "notice": "算法推演 · 非实测",
+  "signature": "sha256:3bba755b94d47e460776e7977fc934ab8f31692f825dd175d0f0020dbdaa3774",
+  "loads": {
+    "trap": {
+      "spf": {
+        "peak_max_util": 90.0,
+        "mean_max_util": 73.333,
+        "mean_avg_util": 35.333,
+        "mean_hops": 1.667,
+        "mean_switch_hops": 2.667,
+        "overcommit_flows": 0,
+        "flows_seen": 3,
+        "samples": 3,
+        "valid": true,
+        "hops_source": "algorithm"
+      },
+      "mst": {
+        "peak_max_util": 90.0,
+        "mean_max_util": 73.333,
+        "mean_avg_util": 35.333,
+        "mean_hops": 1.667,
+        "mean_switch_hops": 2.667,
+        "overcommit_flows": 0,
+        "flows_seen": 3,
+        "samples": 3,
+        "valid": true,
+        "hops_source": "algorithm"
+      },
+      "custom": {
+        "peak_max_util": 110.0,
+        "mean_max_util": 80.0,
+        "mean_avg_util": 42.0,
+        "mean_hops": 2.333,
+        "mean_switch_hops": 3.333,
+        "overcommit_flows": 1,
+        "flows_seen": 3,
+        "samples": 3,
+        "valid": true,
+        "hops_source": "algorithm"
+      }
+    }
+  }
+}

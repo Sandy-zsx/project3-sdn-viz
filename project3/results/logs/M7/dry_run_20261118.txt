@@ -1,0 +1,7 @@
+trace: /home/lab/project3/results/traces/trace_20261114.json
+trace sha256: 9797e160fd8b753064493ad7555289cef2e432db08bbf09fef301c1d9dd0dec1
+profile: small, flows: 30, duration: 64.08s
+round 1:
+  stop -> reset -> switch spf -> start trace -> sample 79s -> stop
+  stop -> reset -> switch mst -> start trace -> sample 79s -> stop
+  stop -> reset -> switch custom -> start trace -> sample 79s -> stop

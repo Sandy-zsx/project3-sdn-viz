@@ -1,0 +1,4881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mininet 观测台 · Ryu 流量</title>
+<!-- 本地优先；缺失时脚本会按 CDN 列表兜底，并给出明确报错 -->
+<script src="vis-network.min.js"></script>
+<style>
+  :root{
+    --ground:#14161a;                    /* 石墨地 */
+    --panel:#1b1e23;
+    --panel-2:#22262c;
+    --rule:#2e3238;                      /* 仪器刻线 */
+    --rule-soft:#24282e;
+    --ink:#ede8dc;                       /* 暖白 */
+    --muted:#8d8b84;
+    --faint:#5d5c57;
+    --amber:#e3a455;                     /* 操作色，只给控件与状态 */
+    --amber-bright:#f0b76a;
+    --ok:#9eb27a;
+    --bad:#e06c5f;
+    --warn:#e3a455;
+    --idle:#33373d;                      /* 空闲链路 */
+    --r-low:#22d3ee; --r-mid:#a78bfa; --r-high:#fb7185;   /* 速率色阶 青→紫→玫 */
+    --ui:"Liberation Sans Narrow","Noto Sans CJK SC","Noto Sans SC",sans-serif;
+    --mono:"DejaVu Sans Mono","Noto Sans Mono","Noto Sans CJK SC",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--ground);color:var(--ink);
+    font:14px/1.5 var(--ui);
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{display:grid;grid-template-columns:minmax(0,1fr) 312px;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%}
+
+  /* ---------- 顶部仪表横杆 ---------- */
+  header{
+    grid-column:1/-1;grid-row:1;
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--rule);
+  }
+  .brand{display:flex;align-items:center;gap:9px;white-space:nowrap}
+  .brand .sig{width:7px;height:7px;background:var(--amber);box-shadow:0 0 0 3px rgba(227,164,85,.12)}
+  .brand h1{margin:0;font:700 15px/1 var(--mono);letter-spacing:.01em}
+  .brand .sub{color:var(--muted);font-size:12px}
+  #conn{
+    display:inline-flex;align-items:center;color:var(--ink);font-size:13px;white-space:nowrap;
+    padding-left:14px;border-left:1px solid var(--rule);
+  }
+  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .controls label{color:var(--muted);font-size:12px;white-space:nowrap}
+
+  input[type=text]{
+    background:#101216;border:1px solid var(--rule);color:var(--ink);border-radius:2px;
+    padding:5px 8px;font:13px/1.2 var(--mono);
+  }
+  input[type=text]:hover{border-color:#3b4048}
+  #api{width:206px}
+  #portmap{width:176px}
+  button{
+    background:transparent;border:1px solid var(--rule);color:var(--ink);border-radius:2px;
+    padding:5px 11px;font:13px/1.2 var(--ui);cursor:pointer;
+    transition:background .12s ease,border-color .12s ease,color .12s ease;
+  }
+  button:hover{background:var(--panel-2);border-color:#454a52}
+  button.primary{background:var(--amber);border-color:var(--amber);color:#1a1408;font-weight:700}
+  button.primary:hover{background:var(--amber-bright);border-color:var(--amber-bright)}
+  button:focus-visible,input[type=text]:focus-visible,.chk input:focus-visible{
+    outline:2px solid var(--amber);outline-offset:1px;
+  }
+  .chk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;cursor:pointer;user-select:none}
+  .chk input{accent-color:var(--amber);margin:0}
+  .hint{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+
+  .opstatus{
+    flex:0 0 100%;min-height:13px;font:11px/1.3 var(--mono);color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .opstatus.ok{color:var(--ok)}
+  .opstatus.warn{color:var(--warn)}
+  .opstatus.err{color:var(--bad)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button:disabled:hover{background:transparent;border-color:var(--rule)}
+
+  /* ---------- 清理确认：原生 dialog，不做卡片式弹窗 ---------- */
+  #clean-dialog{
+    width:calc(100% - 32px);max-width:470px;padding:0;
+    border:1px solid var(--rule);border-left:2px solid var(--amber);border-radius:2px;
+    background:var(--panel);color:var(--ink);
+  }
+  #clean-dialog::backdrop{background:rgba(10,11,13,.74)}
+  #clean-dialog .dbody{padding:18px 20px 16px}
+  #clean-dialog h2{margin:0 0 9px;font:600 14px/1.2 var(--ui)}
+  #clean-dialog p{margin:0 0 9px;font-size:13px;line-height:1.7;color:var(--muted)}
+  #clean-dialog .mono{font-family:var(--mono);color:var(--ink)}
+  #clean-dialog strong{color:var(--bad);font-weight:600}
+  #clean-dialog .dactions{display:flex;justify-content:flex-end;gap:7px;margin-top:14px;flex-wrap:wrap}
+  #clean-all-panel{display:none;border-top:1px solid var(--rule);margin-top:11px;padding-top:11px}
+  #clean-all-panel.open{display:block}
+  #clean-all-panel label{
+    display:flex;align-items:flex-start;gap:6px;
+    font-size:12.5px;line-height:1.55;color:var(--bad);cursor:pointer;
+  }
+  #clean-all-panel input{accent-color:var(--bad);margin:2px 0 0}
+  [hidden]{display:none!important}
+
+  /* ---------- 拓扑画布：隐约的测量网格 ---------- */
+  #net-wrap{position:relative;overflow:hidden;min-height:0;grid-column:1;grid-row:2;background:var(--ground)}
+  #net{
+    width:100%;height:100%;background-color:var(--ground);
+    background-image:
+      linear-gradient(rgba(237,232,220,.028) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(237,232,220,.028) 1px,transparent 1px),
+      linear-gradient(rgba(237,232,220,.05) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(237,232,220,.05) 1px,transparent 1px);
+    background-size:32px 32px,32px 32px,128px 128px,128px 128px;
+  }
+  #fatal{
+    position:absolute;inset:0;display:none;place-content:center;padding:48px;
+    background:rgba(20,22,26,.96);color:var(--bad);z-index:10;
+  }
+  #fatal > div{
+    max-width:560px;border:1px solid var(--rule);border-left:2px solid var(--bad);
+    background:var(--panel);padding:24px 28px;line-height:1.9;font-size:14px;border-radius:2px;
+  }
+  #fatal code{font-family:var(--mono);background:#101216;color:var(--ink);padding:1px 5px;border:1px solid var(--rule)}
+
+  /* ---------- 画布叠加层：立体/平面切换、节点详情 ---------- */
+  #view-tools{
+    position:absolute;left:12px;top:12px;z-index:5;
+    display:flex;align-items:center;gap:8px;pointer-events:none;
+  }
+  #view-tools button{
+    pointer-events:auto;background:rgba(23,25,29,.92);padding:4px 10px;font-size:12px;
+  }
+  #view-tools button.on{
+    border-color:rgba(227,164,85,.6);background:rgba(227,164,85,.09);color:var(--amber);
+  }
+  #view-tools .view-hint{
+    pointer-events:none;padding:3px 7px;border:1px solid var(--rule-soft);
+    background:rgba(16,18,22,.74);font:11px/1.3 var(--mono);color:var(--faint);
+    white-space:nowrap;
+  }
+
+  #node-info{
+    position:absolute;right:14px;top:14px;z-index:6;width:286px;
+    max-height:calc(100% - 28px);overflow:auto;
+    background:rgba(27,30,35,.97);border:1px solid var(--rule);border-left:2px solid var(--amber);
+    box-shadow:0 12px 32px rgba(0,0,0,.46);
+  }
+  .ni-head{
+    display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;
+    border-bottom:1px solid var(--rule);background:#17191d;
+  }
+  .ni-kind{
+    flex:none;padding:1px 5px;border:1px solid var(--rule);
+    font:10.5px/1.5 var(--mono);color:var(--muted);letter-spacing:.04em;
+  }
+  .ni-head b{font:700 14px/1.2 var(--mono);color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #ni-close{margin-left:auto;flex:none;padding:0 7px;font-size:15px;line-height:1.5;border-color:transparent;color:var(--muted)}
+  #ni-close:hover{color:var(--ink);border-color:var(--rule)}
+  .ni-body{padding:9px 12px 12px}
+  .ni-fields{
+    margin:0 0 9px;display:grid;grid-template-columns:auto minmax(0,1fr);
+    gap:4px 12px;font-size:12.5px;line-height:1.55;
+  }
+  .ni-fields dt{color:var(--muted);white-space:nowrap}
+  .ni-fields dd{margin:0;text-align:right;color:var(--ink);font-family:var(--mono);overflow-wrap:anywhere}
+  .ni-fields dd .ni-sub{display:block;color:var(--muted);font-size:11px}
+  .ni-subhead{
+    display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+    padding-top:8px;border-top:1px solid var(--rule-soft);margin-bottom:4px;
+    font-size:11.5px;color:var(--muted);
+  }
+  .ni-subhead span:last-child{font-family:var(--mono)}
+  .ni-flows{display:flex;flex-direction:column;gap:2px;max-height:132px;overflow:auto}
+  .ni-flow{
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px;
+    padding:2px 0;border-bottom:1px solid rgba(255,255,255,.03);
+    font:11px/1.5 var(--mono);color:var(--muted);
+  }
+  .ni-flow .k{color:var(--ink)}
+  .ni-flow .v{text-align:right;white-space:nowrap}
+  .ni-flow .v.live{color:var(--amber)}
+  .ni-empty{padding:3px 0 5px;font-size:11.5px;color:var(--faint)}
+  .ni-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px}
+  .ni-actions button{padding:4px 6px;font-size:11.5px;line-height:1.35}
+  .ni-actions button.wide{grid-column:1/-1}
+
+  @media (max-width:860px){
+    #node-info{left:12px;right:12px;width:auto;top:auto;bottom:12px;max-height:52%}
+    #view-tools .view-hint{display:none}
+  }
+
+  /* ---------- 右栏：测量列 ---------- */
+  aside{
+    grid-column:2;grid-row:2;min-height:0;
+    background:var(--panel);border-left:1px solid var(--rule);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  aside > section{display:flex;flex-direction:column;min-height:0;border-bottom:1px solid var(--rule)}
+  aside > section:last-child{border-bottom:0}
+
+  /* 2×2 测量格：右栏顶部的计数器 */
+  .meters{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule);flex:none}
+  .meter{padding:8px 14px 9px;display:flex;flex-direction:column;gap:2px}
+  .meter:nth-child(odd){border-right:1px solid var(--rule)}
+  .meter:nth-child(-n+2){border-bottom:1px solid var(--rule-soft)}
+  .meter .k{font-size:11px;line-height:1.2;color:var(--muted)}
+  .meter b{font:600 15px/1.2 var(--mono);color:var(--ink)}
+
+  .rail-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 14px 7px}
+  .rail-head h2{margin:0;font:600 13px/1.2 var(--ui);color:var(--ink)}
+  .rail-head .note{font:11px/1.2 var(--mono);color:var(--muted);white-space:nowrap}
+
+  #flows{overflow:auto;max-height:min(300px,38vh);padding:0 14px 9px}
+  #flows table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  #flows th{color:var(--muted);text-align:left;font:11px/1.2 var(--ui);font-weight:400;padding:4px 0;border-bottom:1px solid var(--rule)}
+  #flows th.num{text-align:right}
+  #flows td{padding:5px 0;border-bottom:1px solid var(--rule-soft);font:12px/1.3 var(--mono);color:var(--ink)}
+  #flows td.num{text-align:right;white-space:nowrap}
+  #flows td.dir{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #flows td.port{color:var(--muted);text-align:center;width:54px;white-space:nowrap}
+
+  /* 小竖标：像仪器面板上的刻度线，不用圆点 */
+  .chip{display:inline-block;width:2px;height:10px;margin-right:7px;vertical-align:-1px}
+
+  .scale{padding:0 14px 13px}
+  .scale .rail-head{padding-left:0;padding-right:0}
+  .ramp{
+    height:8px;border:1px solid var(--rule);
+    background:linear-gradient(90deg,var(--r-low) 0%,var(--r-mid) 50%,var(--r-high) 100%);
+  }
+  .ramp-ticks{display:flex;justify-content:space-between;padding-top:4px;font:10px/1 var(--mono);color:var(--muted)}
+  .topo-legend{display:flex;align-items:center;gap:15px;margin:9px 0 0;font-size:11.5px;color:var(--muted)}
+  .topo-legend .glyph{font-size:13px;line-height:1;margin-right:5px;vertical-align:-1px}
+  .topo-legend .sw{color:#8d8b84}
+  .topo-legend .host{color:var(--amber)}
+  .scale-note{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted)}
+  .scale-note i{display:inline-block;width:14px;height:2px;background:var(--idle);vertical-align:3px;margin-right:5px}
+
+  .log-wrap{flex:1;min-height:100px}
+  #log{flex:1;min-height:0;overflow:auto;padding:0 14px 16px;font:11.5px/1.7 var(--mono);color:var(--muted)}
+  #log .t{color:#77756e;margin-right:4px}
+  #log .warn{color:var(--warn)}
+  #log .err{color:var(--bad)}
+  #log .ok{color:var(--ok)}
+
+  /* ---------- 底部：流表摘要 + 命令台 ---------- */
+  #bottom-dock{
+    grid-column:1/-1;grid-row:4;min-width:0;
+    display:flex;flex-direction:column;background:var(--panel);
+    border-top:1px solid var(--rule);
+  }
+  #flow-total{font-family:var(--mono);color:var(--muted)}
+  .empty{color:var(--muted)!important;font-family:var(--ui)}
+
+  /* ---------- 顶栏：两行——状态 + 功能入口 ---------- */
+  .masthead{display:flex;align-items:center;gap:16px;flex:1 0 100%;flex-wrap:wrap;min-width:0}
+  .masthead #tick{margin-left:auto}
+  .icon-btn{padding:6px 11px;font-size:13px}
+  .entries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1 0 100%;min-width:0}
+  .entry-group{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;min-width:0}
+  .entry{
+    display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+    padding:8px 13px;min-width:0;text-align:left;background:#17191d;
+  }
+  .entry:hover{background:var(--panel-2);border-color:#454a52}
+  .entry-k{font-size:14px;font-weight:600;color:var(--ink);line-height:1.2}
+  .entry-v{
+    display:block;width:100%;font:12.5px/1.35 var(--mono);color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .entry.ok .entry-v{color:var(--ok)}
+  .entry.warn .entry-v{color:var(--warn)}
+  .entry.err .entry-v{color:var(--bad)}
+  .entry.danger .entry-k{color:var(--bad)}
+
+  /* ---------- 底部命令台摘要 ---------- */
+  #cmd-bar{
+    display:flex;align-items:center;gap:10px;height:31px;padding:0 16px;
+    border-top:1px solid var(--rule-soft);background:#101216;min-width:0;
+  }
+  #cmd-bar .cmd-tag{font:11px/1 var(--mono);color:var(--muted);letter-spacing:.04em;flex:none}
+  #cmd-last{
+    flex:1;min-width:0;font:12.5px/1.3 var(--mono);color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  #cmd-bar button{padding:2px 8px;font-size:12px;flex:none}
+
+  .field-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:0 0 20px}
+  .field-row label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+  .field-row select{
+    background:#101216;border:1px solid var(--rule);color:var(--ink);border-radius:2px;
+    padding:8px 10px;font:14.5px/1.2 var(--mono);min-width:128px;cursor:pointer;
+  }
+  .field-row select:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+  .field-row button{height:37px;padding:0 16px;font-size:14px}
+  .field-row .arrow{width:37px;padding:0;font-family:var(--mono);color:var(--muted)}
+  .statgrid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));
+    border:1px solid var(--rule);margin:0 0 18px;background:#101216;
+  }
+  .stat{padding:12px 14px 13px;border-right:1px solid var(--rule-soft);border-bottom:1px solid var(--rule-soft)}
+  .stat span{display:block;margin-bottom:4px;font-size:11.5px;line-height:1.2;color:var(--muted)}
+  .stat b{font:600 22px/1.25 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+  .modecards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
+  .modecard{
+    display:flex;align-items:flex-start;gap:10px;padding:14px 15px;
+    border:1px solid var(--rule);background:#17191d;cursor:pointer;
+  }
+  .modecard:hover{border-color:#454a52}
+  .modecard:has(input:checked){border-color:rgba(227,164,85,.6);background:rgba(227,164,85,.07)}
+  .modecard input{accent-color:var(--amber);margin:3px 0 0;flex:none}
+  .modecard b{display:block;font-size:15px;line-height:1.35;color:var(--ink)}
+  .modecard small{display:block;margin-top:4px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .path-opts{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:-4px 0 14px}
+  .path-opts .chk{font-size:12.5px}
+  .path-opts .chk[title]{cursor:help}
+  .pathchain{
+    margin:0 0 18px;padding:16px 18px;border:1px solid var(--rule);background:#101216;
+    font:16px/1.75 var(--mono);color:var(--ink);overflow-wrap:anywhere;
+  }
+  .pathchain .dim{color:var(--muted)}
+  .opstatus.large{
+    flex:none;min-height:0;margin:0 0 16px;font:14px/1.6 var(--mono);
+    white-space:normal;overflow:visible;text-overflow:clip;
+  }
+  .term{
+    margin:0;padding:13px 15px;border:1px solid var(--rule);background:#101216;
+    font:13.5px/1.7 var(--mono);color:var(--muted);
+    white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;
+  }
+  #ping-output{max-height:260px;min-height:64px}
+  .flow-tools{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 12px;
+    font-size:13.5px;color:var(--muted);
+  }
+  .flow-tools label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .flow-tools input{accent-color:var(--amber);margin:0}
+  .flow-tools select{
+    background:#101216;border:1px solid var(--rule);color:var(--ink);border-radius:2px;
+    padding:4px 7px;font:13px/1.2 var(--mono);
+  }
+  .log-full{height:calc(100vh - 230px);min-height:260px}
+  .cmd-log{height:calc(100vh - 250px);min-height:220px}
+  .cmd-line{
+    display:grid;grid-template-columns:62px 52px minmax(0,1fr) 44px 62px;
+    gap:8px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.035);
+    font:13px/1.6 var(--mono);color:var(--muted);
+  }
+  .cmd-line .t{color:#77756e}
+  .cmd-line .ch{color:var(--amber)}
+  .cmd-line .txt{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmd-line .st.ok{color:var(--ok)}
+  .cmd-line .st.err{color:var(--bad)}
+  .cmd-line .ms{text-align:right;color:var(--muted);white-space:nowrap}
+  .rail-open{padding:2px 7px;font-size:11.5px;color:var(--muted);border-color:transparent}
+  .rail-open:hover{color:var(--amber);border-color:var(--rule)}
+
+  /* ---------- 新版：快捷 Ping 带 + 底部详情抽屉 ---------- */
+  .entry.on{border-color:rgba(227,164,85,.55);background:rgba(227,164,85,.08)}
+  .entry.on .entry-k{color:var(--amber)}
+  .clean-btn{
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
+    padding:8px 10px;background:#17191d;border-color:#4a2f2b;color:var(--bad);
+    font-size:12.5px;line-height:1.2;white-space:nowrap;
+  }
+  .clean-btn:hover{background:rgba(224,108,95,.08);border-color:var(--bad)}
+  .clean-btn #entry-clean{font:11.5px/1.3 var(--mono);color:var(--muted)}
+
+  .ping-bar{
+    flex:1 0 100%;display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+    padding:6px 10px;border:1px solid var(--rule);background:#17191d;min-width:0;
+  }
+  .ping-bar .pb-tag{
+    font:11px/1 var(--mono);letter-spacing:.08em;color:var(--muted);
+    padding:3px 5px;border:1px solid var(--rule);flex:none;
+  }
+  .ping-bar label{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .ping-bar select{
+    background:#101216;border:1px solid var(--rule);color:var(--ink);border-radius:2px;
+    padding:4px 5px;font:12.5px/1.2 var(--mono);min-width:58px;cursor:pointer;
+  }
+  .ping-bar select:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+  .ping-bar button{padding:4px 9px;font-size:12.5px}
+  .ping-bar button.arrow{padding:4px 6px;font-family:var(--mono);color:var(--muted)}
+  .ping-bar .chk{font-size:12px}
+  .ping-bar .pb-state{
+    flex:1 1 220px;min-width:0;font:12px/1.35 var(--mono);color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ping-bar .pb-state.ok{color:var(--ok)}
+  .ping-bar .pb-state.warn{color:var(--warn)}
+  .ping-bar .pb-state.err{color:var(--bad)}
+  #ping-adv{
+    flex:1 0 100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:4px 0 1px 40px;border-top:1px solid var(--rule-soft);
+  }
+  #ping-adv input[type=number]{
+    width:72px;background:#101216;border:1px solid var(--rule);color:var(--ink);
+    border-radius:2px;padding:3px 6px;font:12.5px/1.2 var(--mono);
+  }
+  #ping-adv select#ping-size-unit{
+    min-width:46px;padding:3px 4px;font:12.5px/1.2 var(--mono);
+  }
+  #ping-adv .pb-hint{font-size:11.5px;color:var(--faint)}
+  #ping-adv .pb-hint.warn{color:var(--warn)}
+  #ping-adv #size-bytes{min-width:64px;font-family:var(--mono)}
+
+  #detail{
+    grid-column:1/-1;grid-row:3;min-width:0;min-height:120px;
+    height:var(--detail-h,330px);display:flex;flex-direction:column;
+    background:var(--panel);border-top:1px solid var(--rule);
+  }
+  .detail-resizer{
+    flex:none;height:8px;cursor:row-resize;background:#101216;position:relative;
+    border-bottom:1px solid var(--rule-soft);
+  }
+  .detail-resizer::before{
+    content:"";position:absolute;left:50%;top:3px;width:58px;height:2px;
+    transform:translateX(-50%);background:#3a3e45;
+  }
+  .detail-resizer:hover::before,.detail-resizer:focus-visible::before{background:var(--amber)}
+  .detail-resizer:focus-visible{outline:1px solid var(--amber);outline-offset:-1px}
+  .detail-head{
+    flex:none;display:flex;align-items:center;gap:14px;padding:6px 16px;
+    border-bottom:1px solid var(--rule);min-width:0;
+  }
+  .detail-head h2{margin:0;font:600 15px/1.3 var(--ui);color:var(--ink);flex:none}
+  .detail-tabs{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto}
+  .detail-tabs button{
+    border-color:transparent;color:var(--muted);padding:4px 9px;font-size:12.5px;
+    white-space:nowrap;
+  }
+  .detail-tabs button:hover{background:var(--panel-2);border-color:var(--rule);color:var(--ink)}
+  .detail-tabs button.on{
+    background:rgba(227,164,85,.1);border-color:rgba(227,164,85,.45);color:var(--amber);
+  }
+  #detail-close{margin-left:auto;flex:none;padding:4px 9px;font-size:12.5px}
+  .detail-body{flex:1;min-height:0;overflow:auto;padding:14px 18px 20px;min-width:0}
+  .detail-view{max-width:1180px}
+  .detail-view[hidden]{display:none!important}
+  .detail-view > .lede{margin:0 0 14px;max-width:78ch;font-size:13px;line-height:1.6;color:var(--muted)}
+  .detail-view > .lead{color:var(--muted)}
+  .ping-detail{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px;align-items:start}
+  .ping-detail .statgrid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+  .ping-term{min-height:96px;max-height:240px;height:100%}
+  #pingall-wrap{margin-top:14px}
+  .detail-subhead{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    margin:0 0 7px;font-size:13px;color:var(--ink);
+  }
+  .detail-subhead span{font:12px/1.3 var(--mono);color:var(--muted)}
+  .detail-view .fbody{
+    border:1px solid var(--rule);background:var(--panel);overflow:auto;max-height:240px;
+  }
+  .detail-view table{width:100%;border-collapse:collapse;font:13px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+  .detail-view th{
+    position:sticky;top:0;z-index:1;background:var(--panel);color:var(--muted);
+    text-align:left;font:11.5px/1.2 var(--ui);font-weight:400;padding:6px 10px;
+    border-bottom:1px solid var(--rule);white-space:nowrap;
+  }
+  .detail-view td{padding:5px 10px;border-bottom:1px solid var(--rule-soft);white-space:nowrap;color:var(--ink)}
+  .detail-view td.num,.detail-view th.num{text-align:right}
+  .detail-view tbody tr:hover td{background:var(--panel-2)}
+  .detail-view .log-full,.detail-view .cmd-log{height:auto;min-height:180px;max-height:calc(var(--detail-h,330px) - 110px)}
+  .detail-view .statgrid{margin-bottom:12px}
+  .detail-view .pathchain{margin-bottom:12px;padding:10px 13px;font-size:14px}
+  .detail-view .modecards{margin-bottom:12px}
+  .detail-view .modecard{padding:10px 12px}
+  .detail-view .field-row{margin-bottom:12px}
+  .detail-view .field-row button{height:32px;padding:0 13px;font-size:13px}
+  .detail-view .field-row select{padding:5px 8px;font-size:13px;min-width:110px}
+  .detail-view .opstatus.large{margin-bottom:8px;font-size:13px}
+  .detail-view .flow-tools{margin-bottom:8px}
+
+  /* 右栏：链路速率与事件区可拖动分配高度 */
+  #rates-section{flex:0 0 var(--rates-h,210px);min-height:70px;overflow:hidden}
+  #rates-section #flows{flex:1;min-height:0;max-height:none;overflow:auto}
+  .rail-resizer{
+    flex:none;height:9px;cursor:row-resize;position:relative;background:#17191d;
+    border-top:1px solid var(--rule-soft);border-bottom:1px solid var(--rule-soft);
+  }
+  .rail-resizer::before{
+    content:"";position:absolute;left:50%;top:3px;width:42px;height:2px;
+    transform:translateX(-50%);background:#3a3e45;
+  }
+  .rail-resizer:hover::before,.rail-resizer:focus-visible::before{background:var(--amber)}
+  .rail-resizer:focus-visible{outline:1px solid var(--amber);outline-offset:-1px}
+  .scale{flex:none}
+  .log-wrap{flex:1 1 0;min-height:95px;overflow:hidden}
+  #log{max-height:none}
+
+  @media (max-width:1100px){
+    .ping-bar .pb-state{flex-basis:100%;order:20}
+  }
+  @media (max-width:860px){
+    /* 单列：顶栏 → 拓扑 → 详情抽屉 → 右栏 → 命令台 */
+    #app{
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:auto minmax(240px,1fr) auto auto auto;
+    }
+    header{grid-row:1}
+    #net-wrap{grid-column:1;grid-row:2}
+    #detail{grid-column:1;grid-row:3;height:46vh;min-height:220px}
+    aside{grid-column:1;grid-row:4;max-height:52vh;border-left:0;border-top:1px solid var(--rule)}
+    #bottom-dock{grid-column:1;grid-row:5}
+    .entries{grid-template-columns:1fr 1fr}
+    .ping-bar{padding:6px 8px;gap:6px}
+    #ping-adv{padding-left:0}
+    .detail-head{padding:6px 10px;gap:8px;flex-wrap:wrap}
+    .detail-tabs{order:3;flex-basis:100%;padding-bottom:2px}
+    .detail-body{padding:10px 12px 16px}
+    .ping-detail{grid-template-columns:1fr}
+    .detail-view .log-full,.detail-view .cmd-log{max-height:calc(46vh - 130px)}
+  }
+
+  #settings-dialog{
+    width:calc(100% - 32px);max-width:520px;padding:0;
+    border:1px solid var(--rule);border-left:2px solid var(--amber);border-radius:2px;
+    background:var(--panel);color:var(--ink);
+  }
+  #settings-dialog::backdrop{background:rgba(10,11,13,.74)}
+  #settings-dialog .dbody{padding:18px 20px 16px}
+  #settings-dialog h2{margin:0 0 14px;font:600 15px/1.2 var(--ui)}
+  #settings-dialog .setting{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+  #settings-dialog .setting label{font-size:13px;color:var(--muted)}
+  #settings-dialog input[type=text]{width:100%;font-size:13.5px;padding:7px 9px;box-sizing:border-box}
+  #settings-dialog .dactions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+
+  /* 状态灯：方形 LED，不用圆点 */
+  .dot{display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:1px;background:var(--faint)}
+  .dot.ok{background:var(--ok)}
+  .dot.bad{background:var(--bad)}
+  .dot.idle{background:var(--amber)}
+
+  *{scrollbar-width:thin;scrollbar-color:#3a3e45 transparent}
+  *::-webkit-scrollbar{width:8px;height:8px}
+  *::-webkit-scrollbar-thumb{background:#3a3e45;border:2px solid var(--panel)}
+  *::-webkit-scrollbar-track{background:transparent}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+
+  /* ---------- 窄屏：单列堆叠，不能横向溢出 ---------- */
+  @media (max-width:1100px){
+    #app{grid-template-columns:minmax(0,1fr) 272px}
+    .readouts .ro{padding:0 8px}
+  }
+  @media (max-width:860px){
+    html,body{height:auto}
+    #app{display:flex;flex-direction:column;height:auto;min-height:100%}
+    header{padding:10px 14px;align-items:flex-start}
+    #conn{padding-left:0;border-left:0;margin-left:2px}
+    .masthead{gap:10px}
+    .entries{grid-template-columns:1fr 1fr}
+    .entry{padding:8px 11px}
+    #detail{order:2}
+    #net-wrap{order:3;height:56vh;min-height:340px}
+    aside{order:4;border-left:0;border-top:1px solid var(--rule);overflow:visible}
+    #flows{max-height:260px}
+    .log-wrap{min-height:160px}
+    #log{min-height:0;max-height:240px}
+    #bottom-dock{order:5}
+    #tick{display:none}
+    .modecards{grid-template-columns:1fr}
+    .field-row select{min-width:110px}
+    .log-full,.cmd-log{height:calc(100vh - 280px)}
+    .cmd-line{grid-template-columns:54px 44px minmax(0,1fr) 38px 54px;font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="masthead">
+      <div class="brand">
+        <span class="sig" aria-hidden="true"></span>
+        <h1>Mininet 观测台</h1>
+        <span class="sub">Ryu 流量</span>
+      </div>
+      <span id="conn" aria-live="polite"><span class="dot idle"></span>等待中</span>
+      <span id="tick" class="hint">每 2 秒轮询</span>
+      <button id="settings-open" class="icon-btn" type="button" aria-haspopup="dialog">⚙ 设置</button>
+    </div>
+
+    <nav class="entries" aria-label="功能入口">
+      <button class="entry" type="button" data-view="ping">
+        <span class="entry-k">Ping 测试</span>
+        <span class="entry-v" id="entry-ping">等待拓扑</span>
+      </button>
+      <button class="entry" type="button" data-view="paths">
+        <span class="entry-k">路径控制</span>
+        <span class="entry-v" id="entry-path">未计算</span>
+      </button>
+      <div class="entry-group">
+        <button class="entry" type="button" data-view="flows">
+          <span class="entry-k">流表</span>
+          <span class="entry-v" id="entry-flow">0 条</span>
+        </button>
+        <button class="clean-btn" id="clean-open" type="button" title="清理业务流，保留 LLDP 与 table-miss">
+          <span>清理流表</span>
+          <span id="entry-clean">就绪</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="ping-bar" id="ping-bar" aria-label="Ping 快捷操作">
+      <span class="pb-tag">PING</span>
+      <label>源<select id="ping-src" disabled></select></label>
+      <button id="ping-swap" class="arrow" type="button" title="交换源和目的" aria-label="交换 Ping 源和目的">⇄</button>
+      <label>目的<select id="ping-dst" disabled></select></label>
+      <button id="ping-once" type="button" disabled>单次</button>
+      <button id="ping-cont" type="button" disabled>持续</button>
+      <button id="pingall" type="button" disabled title="所有主机两两 ping">PingAll</button>
+      <button id="udp-start" type="button" disabled title="发送不等回包的单向 UDP 流">UDP 单向</button>
+      <label class="chk" title="拓扑只高亮源→目的方向，过滤回程流量">
+        <input id="oneway" type="checkbox" />单向观察
+      </label>
+      <button id="ping-more" type="button" aria-expanded="false" aria-controls="ping-adv">参数 ▾</button>
+      <div id="ping-adv" hidden>
+        <label title="ping / UDP 的载荷字节数；可选 B 或 KB（1 KB = 1024 B）">载荷
+          <input id="ping-size" type="number" value="56" min="8" max="65000" step="1" />
+          <select id="ping-size-unit" data-prev="B" title="载荷单位：B = 字节，KB = 1024 字节">
+            <option value="B" selected>B</option>
+            <option value="KB">KB</option>
+          </select>
+          <span id="size-bytes" class="pb-hint" title="实际发送的字节数（上限 65000 B）">= 56 B</span>
+        </label>
+        <label>包数 <input id="ping-count" type="number" value="4" min="1" max="100" /> 个</label>
+        <label>间隔 <input id="ping-interval" type="number" value="0.2" min="0.2" max="10" step="0.1" /> s</label>
+        <label title="UDP 单向持续发送的时长；包数由时长和间隔自动算出">UDP 时长 <input id="udp-duration" type="number" value="10" min="1" max="60" step="1" /> s</label>
+        <label title="PingAll 持续时长；期间多对主机并发、循环跑完所有主机对，链路会同时亮而不是逐条亮">PingAll 时长 <input id="pingall-duration" type="number" value="10" min="1" max="60" step="1" /> s</label>
+        <span class="pb-hint" id="param-hint">修改后立即生效</span>
+      </div>
+      <span class="pb-state" id="ping-status" role="status" aria-live="polite">等待拓扑</span>
+    </div>
+  </header>
+
+  <div id="net-wrap">
+    <div id="net"></div>
+    <div id="view-tools">
+      <button id="view-3d" type="button" class="on" aria-pressed="true"
+              title="在立体（等距方块 / 球体 + 投影）与平面节点之间切换">立体</button>
+      <button id="layout-reset" type="button"
+              title="清除手动拖动保存的位置，重新自动排布并取景">重置布局</button>
+      <span class="view-hint">拖动节点可调整布局 · 点击节点查看详情</span>
+    </div>
+    <aside id="node-info" hidden aria-live="polite" aria-label="节点信息">
+      <div class="ni-head">
+        <span class="ni-kind" id="ni-kind">交换机</span>
+        <b id="ni-name">s1</b>
+        <button id="ni-close" type="button" aria-label="关闭节点信息" title="关闭（Esc）">×</button>
+      </div>
+      <div class="ni-body">
+        <dl class="ni-fields" id="ni-fields"></dl>
+        <div id="ni-flow-wrap">
+          <div class="ni-subhead"><span>本机流表</span><span id="ni-flownote">—</span></div>
+          <div class="ni-flows" id="ni-flows"></div>
+        </div>
+        <div class="ni-actions" id="ni-actions"></div>
+      </div>
+    </aside>
+    <div id="fatal" role="alert"></div>
+  </div>
+
+  <div id="bottom-dock">
+    <div id="cmd-bar">
+      <span class="cmd-tag">命令台</span>
+      <span id="cmd-last" title="页面发往后端的最近一条命令">等待操作…</span>
+      <button id="cmd-open" type="button">展开</button>
+    </div>
+  </div>
+
+  <aside>
+    <section class="meters" aria-label="实时计数">
+      <div class="meter"><span class="k">交换机 / 主机</span><b id="sw-count">0 / 0</b></div>
+      <div class="meter"><span class="k">流表项</span><b id="flow-count">0</b></div>
+      <div class="meter"><span class="k">活跃方向</span><b id="active-count">0</b></div>
+      <div class="meter"><span class="k">最近更新</span><b id="last-update">—</b></div>
+    </section>
+
+    <section id="rates-section" aria-labelledby="rates-title">
+      <div class="rail-head">
+        <h2 id="rates-title">链路速率</h2>
+        <span class="note" id="oneway-note">本轮增量</span>
+      </div>
+      <div id="flows">
+        <table>
+          <thead>
+            <tr><th scope="col">方向</th><th scope="col">端口</th><th scope="col" class="num">速率</th></tr>
+          </thead>
+          <tbody id="flows-body">
+            <tr><td colspan="3" class="empty">暂无数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="rail-resizer" id="rail-resizer" role="separator" aria-orientation="horizontal"
+         tabindex="0" title="拖动调节链路速率与事件区域的高度"></div>
+
+    <section class="log-wrap" aria-labelledby="log-title">
+      <div class="rail-head">
+        <h2 id="log-title">事件</h2>
+        <button class="rail-open" id="events-open" type="button">放大</button>
+      </div>
+      <div id="log"></div>
+    </section>
+
+    <section class="scale" aria-labelledby="scale-title">
+      <div class="rail-head">
+        <h2 id="scale-title">速率色阶</h2>
+        <span class="note" id="ramp-label">…</span>
+      </div>
+      <div class="ramp" role="img" aria-label="速率色阶，对数刻度：100 Kbps 为青色，10 Gbps 为玫红"></div>
+      <div class="ramp-ticks" aria-hidden="true">
+        <span>100K</span><span>1M</span><span>10M</span><span>100M</span><span>1G</span><span>10G</span>
+      </div>
+      <p class="topo-legend"><span><span class="glyph sw">▭</span>交换机</span><span><span class="glyph host">◯</span>主机</span></p>
+      <p class="scale-note"><i></i>灰线：无流量（虚线静止）；低于 100 Kbps 为蓝→青，越慢越蓝；再往上按色阶。虚线滚动方向即数据方向，节点描边取其发出速率。计算或应用路径后，整条路径用琥珀色标出，不依赖本轮流表增量。</p>
+    </section>
+  </aside>
+
+<section id="detail" hidden aria-labelledby="detail-title">
+  <div class="detail-resizer" id="detail-resizer" role="separator" aria-orientation="horizontal"
+       tabindex="0" title="拖动调节详情区高度"></div>
+  <div class="detail-head">
+    <h2 id="detail-title">Ping 测试</h2>
+    <nav class="detail-tabs" id="detail-tabs" aria-label="功能详情">
+      <button type="button" data-view="ping" class="on">Ping</button>
+      <button type="button" data-view="paths">路径</button>
+      <button type="button" data-view="flows">流表</button>
+      <button type="button" data-view="events">事件</button>
+      <button type="button" data-view="cmd">命令台</button>
+    </nav>
+    <button id="detail-close" type="button">收起</button>
+  </div>
+
+  <div class="detail-body">
+    <section class="detail-view" data-view="ping">
+      <div class="ping-detail">
+        <div class="statgrid" aria-label="Ping 统计">
+          <div class="stat"><span>已发送</span><b id="ping-sent">—</b></div>
+          <div class="stat"><span>已接收</span><b id="ping-received">—</b></div>
+          <div class="stat"><span>丢包率</span><b id="ping-loss">—</b></div>
+          <div class="stat"><span>平均 RTT</span><b id="ping-avg">—</b></div>
+          <div class="stat"><span>最小 RTT</span><b id="ping-min">—</b></div>
+          <div class="stat"><span>最大 RTT</span><b id="ping-max">—</b></div>
+        </div>
+        <pre class="term ping-term" id="ping-output">尚未执行 Ping。</pre>
+      </div>
+      <div id="pingall-wrap" hidden>
+        <div class="detail-subhead">
+          <b>PingAll 结果</b>
+          <span id="pingall-summary">—</span>
+        </div>
+        <div class="fbody">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">方向</th><th scope="col" class="num">发送</th><th scope="col" class="num">接收</th>
+                <th scope="col" class="num">丢包</th><th scope="col" class="num">平均 RTT</th><th scope="col">状态</th>
+              </tr>
+            </thead>
+            <tbody id="pingall-rows">
+              <tr><td colspan="6" class="empty">尚未执行 PingAll</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="detail-view" data-view="paths" hidden>
+      <p class="lede">BFS 返回跳数最少的路径；DFS 回溯穷举所有简单路径后取最长的一条。搜索规模会随节点数迅速增长。</p>
+      <div class="field-row">
+        <label>源主机<select id="path-src" disabled></select></label>
+        <button id="path-swap" class="arrow" type="button" title="交换源和目的" aria-label="交换路径源和目的">⇄</button>
+        <label>目的主机<select id="path-dst" disabled></select></label>
+      </div>
+      <div class="modecards" role="radiogroup" aria-label="路径模式">
+        <label class="modecard">
+          <input type="radio" name="path-mode" value="bfs" checked />
+          <span><b>最短路径 BFS</b><small>按跳数最少选择，用于快速验证连通性。</small></span>
+        </label>
+        <label class="modecard">
+          <input type="radio" name="path-mode" value="dfs" />
+          <span><b>最长简单路径 DFS</b><small>穷举所有简单路径，取节点最多的一条。最长简单路径是 NP-hard。</small></span>
+        </label>
+      </div>
+      <div class="path-opts">
+        <label class="chk" title="同时为反方向装流，ping 的回程也沿同一条路径；不勾选时回程由控制器按最短路径转发，长路径看起来会只有一半亮">
+          <input id="path-bidirectional" type="checkbox" checked /> 同时下发反向路径
+        </label>
+        <label class="chk" title="在拓扑图上用琥珀色标出整条路径，不依赖流表计数；有流量的路段仍显示速率颜色和数字">
+          <input id="path-highlight" type="checkbox" checked /> 拓扑高亮整条路径
+        </label>
+      </div>
+      <div class="field-row">
+        <button id="path-compute" type="button" disabled>计算路径</button>
+        <button id="path-apply" type="button" disabled title="先计算路径">应用路径</button>
+      </div>
+      <div class="pathchain" id="path-chain"><span class="dim">尚未计算路径。</span></div>
+      <div class="statgrid" aria-label="路径搜索统计">
+        <div class="stat"><span>访问节点</span><b id="path-stat-visited">—</b></div>
+        <div class="stat"><span>枚举路径</span><b id="path-stat-enumerated">—</b></div>
+        <div class="stat"><span>计算耗时</span><b id="path-stat-elapsed">—</b></div>
+        <div class="stat"><span>下发流</span><b id="path-stat-flows">—</b></div>
+      </div>
+      <div class="opstatus large" id="path-status" role="status" aria-live="polite">未计算：选择模式后点「计算路径」</div>
+    </section>
+
+    <section class="detail-view" data-view="flows" hidden>
+      <p class="lede">每轮从 Ryu 的 /stats/flow 读取。LLDP 发现流默认隐藏，它们持续增长，会把业务流挤出视野。</p>
+      <div class="flow-tools">
+        <span id="flow-total">0 条</span>
+        <label title="LLDP 是 --observe-links 用来发现拓扑的，不是业务流量">
+          <input id="show-lldp" type="checkbox" />显示 LLDP 发现流
+        </label>
+        <label>DPID
+          <select id="flow-dpid"><option value="">全部</option></select>
+        </label>
+        <label><input id="flow-active" type="checkbox" />只看有流量</label>
+        <button id="clean-open-flow" type="button" class="danger">清理流表</button>
+      </div>
+      <div class="fbody" id="flow-body">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">DPID</th><th scope="col">入端口</th><th scope="col">源 MAC</th><th scope="col">目的 MAC</th>
+              <th scope="col">动作</th><th scope="col" class="num">字节数</th><th scope="col" class="num">优先级</th>
+            </tr>
+          </thead>
+          <tbody id="flow-rows">
+            <tr><td colspan="7" class="empty">暂无数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="detail-view" data-view="events" hidden>
+      <p class="lede">拓扑发现、轮询、路径计算与流表清理的运行记录。</p>
+      <div class="term log-full" id="log-full"></div>
+    </section>
+
+    <section class="detail-view" data-view="cmd" hidden>
+      <p class="lede">只读记录页面发给 Mininet 代理与 Ryu 的请求，包括实际执行的 ping 命令、请求体、HTTP 状态和耗时。</p>
+      <div class="term cmd-log" id="cmd-log"></div>
+    </section>
+  </div>
+</section>
+</div>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="dbody">
+    <h2 id="settings-title">设置</h2>
+    <div class="setting">
+      <label for="api">Ryu 地址</label>
+      <input id="api" type="text" value="http://localhost:8080" spellcheck="false" />
+    </div>
+    <div class="setting">
+      <label for="portmap">主机覆盖（仅调试；/topology 有主机时忽略）</label>
+      <input id="portmap" type="text" value="" spellcheck="false" placeholder="可选：1:3=h1,4:3=h2"
+             title="格式 dpid:端口=主机名，逗号分隔" />
+    </div>
+    <label class="chk"><input id="anim" type="checkbox" checked />流动动画</label>
+    <div class="dactions">
+      <button id="settings-close" type="button">关闭</button>
+      <button id="pause" type="button">暂停</button>
+      <button id="apply" class="primary" type="button">应用并重连</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="clean-dialog" aria-labelledby="clean-title">
+  <div class="dbody">
+    <h2 id="clean-title">清理流表</h2>
+    <p>业务流是控制器下发的转发规则（cookie <span class="mono">0xD20D</span>，十进制 53773）。清理后 LLDP 发现流和 table-miss 会保留，拓扑与流量采集不受影响。</p>
+    <div id="clean-all-panel">
+      <p><strong>清空全部会连 LLDP 和 table-miss 一起删掉。</strong>交换机将不再把未知包和发现包上送控制器，拓扑停止更新，网络也可能无法自行恢复。</p>
+      <label><input id="clean-all-ack" type="checkbox" /> 我明白后果，仍要清空全部流表</label>
+    </div>
+    <div class="dactions">
+      <button id="clean-cancel" type="button">取消</button>
+      <button id="clean-all-reveal" class="danger" type="button">清空全部…</button>
+      <button id="clean-safe" class="primary" type="button">清理业务流</button>
+      <button id="clean-all-confirm" class="danger" type="button" hidden disabled>确认清空全部</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------ *
+ * 配置
+ * ------------------------------------------------------------------ */
+const POLL_MS = 2000;              // 空闲时的轮询间隔
+// 有任务在跑时改用 0.25s：PingAll 的一对主机只打 0.6s（4 包 × 0.2s），
+// 2s 采样会让高亮落后整整一拍甚至整对都采不到，看起来像「流量有延迟」。
+// 一轮轮询本身约 0.3s（16 台交换机、4 个在途），加上 0.25s 间隔后实际
+// 采样周期约 0.55s，每对 0.6s 的流量至少能落进一个完整窗口。
+const POLL_FAST_MS = 250;
+// 任务结束后的「收尾窗口」：最后一轮里往往还夹着停止前几百毫秒的真实流量，
+// 若立刻回到 2s 节奏，高亮会在图上多挂近两秒，看起来像停不下来。
+let fastUntil = 0;
+function pollPeriod() {
+  if (pingJob || udpJob || pingallJob) return POLL_FAST_MS;
+  return Date.now() < fastUntil ? POLL_FAST_MS : POLL_MS;
+}
+// 任务结束/停止时调用：保持快轮询 2s，再到点自动回空闲节奏。
+function settleFast() {
+  fastUntil = Date.now() + 2000;
+  kickPoll(250);
+}
+const FETCH_TIMEOUT = 1500;        // 单次请求超时，避免请求堆积
+const REDUCE_MOTION =             // 系统要求减少动态效果时，虚线默认静止
+  !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+const $ = (id) => document.getElementById(id);
+
+// 页面由 serve.py 提供时，同源就是代理地址，不用手填；file:// 直接打开才回退到 Ryu 默认端口
+function defaultApi() {
+  if (location.protocol === "http:" || location.protocol === "https:") return location.origin;
+  return "http://localhost:8080";
+}
+
+let apiBase = defaultApi();
+let portMap = {};                  // { dpid: { port: 'h1' } }，仅作 /topology 无主机数据时的调试覆盖
+
+// 拓扑状态。topoModel 由 /topology 归一化后生成，是所有节点/链路/端口映射的唯一来源。
+let topoModel = null;
+let topoSig = "";                  // 规范化后的拓扑签名，没变就不重建图
+let topoSource = "";               // /topology | /v1.0/topology | /stats/switches
+let topoErrorLogged = false;
+let topoSourceLogged = "";
+let hostFallbackLogged = false;
+let portMapIgnoredLogged = false;
+let lastFlowErrLog = 0;
+let noSwitchLogged = false;
+let lastFloodState = null;
+let layoutMode = "none";           // grid | physics | none
+let showLldp = false;              // 流表是否显示拓扑发现用的 LLDP 流
+let flowDpidFilter = "";           // 流表工作区：DPID 筛选
+let flowActiveOnly = false;        // 流表工作区：只看有流量
+let lastFlowRows = [];             // 最近一轮的流表数据，供筛选时重绘
+
+// 立体视图与节点详情。view3d 只影响节点绘制，不改变布局坐标：
+// 规则网格仍用固定坐标，其它拓扑仍用力导向，切换时不会重新布局。
+const VIEW3D_KEY = "sdnviz.view3d";
+let view3d = true;
+try { view3d = localStorage.getItem(VIEW3D_KEY) !== "0"; } catch (_) { /* file:// 下可能不可用 */ }
+
+// 手动拖动后的节点坐标。键是节点 id（s1…s16 / h1…h4），只存 x/y。
+// 拓扑刷新时命中就沿用（并固定），点「重置布局」清空后回到自动排布。
+const POS_KEY = "sdnviz.positions";
+const savedPositions = new Map();
+try {
+  const raw = JSON.parse(localStorage.getItem(POS_KEY) || "{}");
+  Object.entries(raw && typeof raw === "object" ? raw : {}).forEach(([id, p]) => {
+    const x = Number(p && p.x), y = Number(p && p.y);
+    if (Number.isFinite(x) && Number.isFinite(y)) savedPositions.set(id, { x, y });
+  });
+} catch (_) { /* 损坏的旧值直接忽略 */ }
+
+let selectedNodeId = null;         // 当前打开详情面板的节点
+let edgePairs = [];                // [{ids:[正向弧, 反向弧]}]，用于空闲时精简连线
+let nodeStats = new Map();         // nodeId -> { inRate, outRate, flowCount, flows }
+let hostMeta = new Map();          // 主机名 -> { ip, mac }，来自 /api/hosts
+let hostMetaAt = 0;
+let hostMetaSig = "";
+let pathOverlay = null;            // { src, dst, nodes, nodeSet, edgeSet, edges, visible, applied }
+
+$("api").value = apiBase;
+
+/* ------------------------------------------------------------------ *
+ * 工具函数
+ * ------------------------------------------------------------------ */
+
+// Ryu 的 dpid 可能是数字、十进制字符串，也可能是 16 位十六进制串，统一成十进制字符串
+function normDpid(d) {
+  if (d === null || d === undefined) return "";
+  if (typeof d === "number") return String(d);
+  const s = String(d).trim();
+  if (/^0x[0-9a-f]+$/i.test(s)) return String(parseInt(s, 16));
+  if (/^\d+$/.test(s)) return String(parseInt(s, 10));
+  if (/^[0-9a-f]{1,16}$/i.test(s)) return String(parseInt(s, 16));
+  return s;
+}
+
+// 解析 "1:1=h1,1:2=h2" -> { '1': { 1: 'h1', 2: 'h2' } }
+function parsePortMap(str) {
+  const map = {};
+  str.split(",").forEach((item) => {
+    const m = item.trim().match(/^([^:=\s]+):(\d+)\s*=\s*(\S+)$/);
+    if (!m) return;
+    const dpid = normDpid(m[1]);
+    const port = Number(m[2]);
+    if (!map[dpid]) map[dpid] = {};
+    map[dpid][port] = m[3];
+  });
+  return map;
+}
+
+function portMapSummary() {
+  return Object.entries(portMap)
+    .map(([d, p]) => `s${d} ` + Object.entries(p).map(([k, v]) => `${k}→${v}`).join(" "))
+    .join(" / ") || "（空）";
+}
+
+// 兼容两种返回格式：match 嵌套在 f.match 里，或平铺在顶层
+function getMatch(f) {
+  const m = Object.assign({}, f.match || {});
+  if (m.in_port === undefined && f.in_port !== undefined) m.in_port = f.in_port;
+  return m;
+}
+
+// 兼容 "OUTPUT:2" 字符串和 { type:'OUTPUT', port:2 } 两种 actions 表示
+function parseActions(actions) {
+  const ports = [];
+  (actions || []).forEach((a) => {
+    let p;
+    if (typeof a === "string") {
+      const m = a.match(/^OUTPUT:(\d+)$/i);
+      if (m) p = Number(m[1]);
+    } else if (a && typeof a === "object") {
+      if (String(a.type || "").toUpperCase() === "OUTPUT") p = Number(a.port ?? a.port_no);
+    }
+    // 过滤保留端口（FLOOD/ALL/CONTROLLER/LOCAL/IN_PORT 等，>= 0xffff0000）
+    if (Number.isInteger(p) && p >= 0 && p < 0xffff0000) ports.push(p);
+  });
+  return ports;
+}
+
+// 稳定的流标识，用来跟踪两次轮询之间的 byte_count 增量
+function flowKey(dpid, f) {
+  return [dpid, f.table_id, f.priority, f.cookie, JSON.stringify(getMatch(f))].join("|");
+}
+
+// topo_discovery.py 下发的转发流只匹配 eth_dst，没有 in_port，所以
+// 「源主机 → 首台交换机」这条入向边永远不会被流表直接点亮（表现为路径两端
+// 各缺一条主机入向链路）。用拓扑补一次推断。
+//
+// 不能简单地「叶子交换机 = 源」：流条目有 30s idle_timeout，PingAll 连续跑几对
+// 主机后，同一目的 MAC 的流是**多条历史路径的并集**，路径中间的交换机也可能
+// 只剩一个邻居（早期实现就是这样把 h2→s4 当成源，凭空点亮了一条假链路）。
+//
+// 现在的判据（两层）：
+//   1. 先在「本轮有增量」的交换机上，用各流条目的 OUTPUT 端口建一张活跃有向图；
+//      真实源交换机的入度为 0。长路径（DFS）和分支拓扑下，这比只看距离可靠。
+//   2. 若没有入度 0 的候选（某跳计数器没涨、流表缺失），退回几何判据：
+//      从目的交换机出发在有流条目且活跃的交换机上 BFS，取单主机候选中距离最远的。
+// 历史路径的计数器早已冻结（速率为 0），既不参与 BFS 也不会被当成源。
+// 每个目的 MAC 每轮只点一条入向边：宁可少画，也不把别人的流量画到错的主机上。
+function inferHostIngress(flowsByDst, edgeRate) {
+  if (!topoModel) return;
+  const hostByMac = new Map();
+  const hostsByDpid = new Map();
+  topoModel.hosts.forEach((h) => {
+    const mac = String(h.mac || "").toLowerCase();
+    if (mac) hostByMac.set(mac, h);
+    const d = normDpid(h.dpid);
+    if (!hostsByDpid.has(d)) hostsByDpid.set(d, []);
+    hostsByDpid.get(d).push(h);
+  });
+  if (!hostByMac.size) return;
+
+  // 交换机间无向邻接（只看 sN ↔ sN，忽略主机边）
+  const adj = new Map();
+  topoModel.directed.forEach((e) => {
+    if (!/^s\d+$/.test(e.from) || !/^s\d+$/.test(e.to)) return;
+    const a = e.from.slice(1), b = e.to.slice(1);
+    if (!adj.has(a)) adj.set(a, new Set());
+    if (!adj.has(b)) adj.set(b, new Set());
+    adj.get(a).add(b);
+    adj.get(b).add(a);
+  });
+
+  const dirById = new Map(topoModel.directed.map((e) => [e.id, e]));
+
+  flowsByDst.forEach((byDpid, mac) => {
+    const dstHost = hostByMac.get(mac);
+    if (!dstHost) return;
+    const dstDpid = normDpid(dstHost.dpid);
+    // 现在每条记录是 { rate, outs }：outs 是本轮真正转发的输出端口
+    const recByDpid = new Map();
+    byDpid.forEach((rec, d) => recByDpid.set(normDpid(d), rec));
+    if (!recByDpid.has(dstDpid)) return;   // 目的交换机还没有这条流，路径不完整
+    const rateOf = (d) => {
+      const rec = recByDpid.get(d);
+      return rec ? (rec.rate || 0) : 0;
+    };
+
+    // 只在「本轮确实有增量」的交换机上算距离和历史条目区分开；
+    // 冻结的历史路径 rate=0，不参与距离，也不会被误判成源。
+    const onPath = new Set(
+      [...recByDpid.keys()].filter((d) => d === dstDpid || rateOf(d) > 0)
+    );
+
+    const dist = new Map([[dstDpid, 0]]);
+    const queue = [dstDpid];
+    while (queue.length) {
+      const cur = queue.shift();
+      (adj.get(cur) || []).forEach((nb) => {
+        if (!onPath.has(nb) || dist.has(nb)) return;
+        dist.set(nb, dist.get(cur) + 1);
+        queue.push(nb);
+      });
+    }
+
+    const putIngress = (host, rate) => {
+      const srcDpid = normDpid(host.dpid);
+      const eid = topoModel.inEdge.get(`${srcDpid}:${host.port}`);
+      if (!eid || !edges.get(eid)) return;
+      edgeRate.set(eid, Math.max(edgeRate.get(eid) || 0, rate));
+    };
+
+    // 源、目的主机挂在同一台交换机：目的交换机上只有这两台主机时，另一台必是源。
+    // 命中就直接返回——否则下面的“距离最远”会把更远的别的交换机选成源。
+    const dstHosts = hostsByDpid.get(dstDpid) || [];
+    if (dstHosts.length === 2) {
+      const other = dstHosts.find((h) => h !== dstHost);
+      const rate = rateOf(dstDpid);
+      if (other && rate > 0) {
+        putIngress(other, rate);
+        return;
+      }
+    }
+
+    // 活跃有向图：从每个在转发的交换机，沿它的 OUTPUT 端口找下一跳。
+    // 对一条 h1→…→h4 的流，真正源交换机在这张图里的入度是 0；
+    // 旧实现只看“离目的最远的单主机交换机”，长路径/分支拓扑下会选错。
+    const outs = new Map();
+    let anyOut = false;
+    onPath.forEach((dpid) => {
+      const rec = recByDpid.get(dpid);
+      if (!rec) return;
+      const set = new Set();
+      rec.outs.forEach((port) => {
+        const eid = topoModel.outEdge.get(`${dpid}:${port}`);
+        const e = eid && dirById.get(eid);
+        if (!e || !/^s\d+$/.test(e.to)) return;
+        const nb = e.to.slice(1);
+        if (onPath.has(nb)) set.add(nb);
+      });
+      if (set.size) anyOut = true;
+      outs.set(dpid, set);
+    });
+    const indeg = new Map([...onPath].map((d) => [d, 0]));
+    outs.forEach((set) => set.forEach((to) => indeg.set(to, (indeg.get(to) || 0) + 1)));
+
+    const candidates = [];
+    dist.forEach((d, dpid) => {
+      if (dpid === dstDpid) return;
+      const rate = rateOf(dpid);
+      if (!(rate > 0)) return;
+      const hs = hostsByDpid.get(dpid) || [];
+      if (hs.length !== 1 || hs[0] === dstHost) return;
+      candidates.push({ host: hs[0], rate, dist: d, indeg: indeg.get(dpid) || 0 });
+    });
+
+    // 有活跃输出时，优先入度为 0 的端点；如果流表缺了一段导致没有入度 0
+    // （例如某一跳的计数器没涨），退回原来的“距离最远”判据。
+    let pool = anyOut ? candidates.filter((c) => c.indeg === 0) : candidates;
+    if (!pool.length) pool = candidates;
+
+    let best = null;
+    pool.forEach((c) => {
+      // 距离相同取速率更大的那台
+      if (!best || c.dist > best.dist || (c.dist === best.dist && c.rate > best.rate)) best = c;
+    });
+    if (!best) return;
+    putIngress(best.host, best.rate);
+  });
+}
+
+// --observe-links 的 LLDP 发现流：eth_type=0x88cc，目的 MAC
+// 01:80:c2:00:00:0e，优先级 0xffff 且直送控制器。它不是业务流量。
+function isDiscoveryFlow(match) {
+  const ethType = Number(match.eth_type ?? match.dl_type);
+  if (ethType === 0x88cc || ethType === 35020) return true;
+  const dst = String(match.dl_dst ?? match.eth_dst ?? "").toLowerCase();
+  return dst === "01:80:c2:00:00:0e";
+}
+
+function fmtRate(bytesPerSec) {
+  const bps = bytesPerSec * 8;
+  if (bps >= 1e9) return (bps / 1e9).toFixed(2) + " Gbps";
+  if (bps >= 1e6) return (bps / 1e6).toFixed(2) + " Mbps";
+  if (bps >= 1e3) return (bps / 1e3).toFixed(1) + " Kbps";
+  return Math.round(bps) + " bps";
+}
+
+function fmtTime(d) {
+  return d.toTimeString().slice(0, 8);
+}
+
+/* ------------------------------------------------------------------ *
+ * 速率色阶：青 #22d3ee → 紫 #a78bfa → 玫 #fb7185（对数区间插值）
+ * ------------------------------------------------------------------ */
+const RAMP = [[0x22, 0xd3, 0xee], [0xa7, 0x8b, 0xfa], [0xfb, 0x71, 0x85]];
+// 固定对数色阶，两个端点会写在图例上，看到颜色就能反推量级。
+// （之前那版"跟随峰值自适应"的毛病是：同一个颜色在不同时刻含义不同，没法反推。）
+// 单位是 B/s（内部计算和表格用的单位），括号里是换算后的比特率。
+// 显示规则：
+//   速率 = 0              → 空闲灰 + 虚线静止
+//   0 < 速率 < RATE_MIN   → 蓝→青的低速色阶 + 虚线滚动（越慢越蓝）
+//   速率 >= RATE_MIN      → 青→紫→玫的主色阶 + 虚线滚动
+// 只有速率恰好为 0 才算空闲——低于主色阶起点的流量仍是青色系，不当作没流量，
+// 但会在低速段内变化，这样改载荷 / 包间隔时颜色能看出差别。
+const RATE_MIN = 12500;     // 100 Kbps → 青（主色阶起点）
+const RATE_MAX = 1.25e9;    // 10 Gbps  → 玫   （5 个数量级）
+// 低于 100 Kbps 的流量仍然算「有流量」，但单靠一个青色看不出 64 B 和 2 KB
+// 载荷的差别。低速段用「蓝 → 青」而不是「深青 → 青」：同一色相内的明暗差
+// 在深色背景上只有一两成，扫一眼很容易以为没变；蓝到青是明确的色相变化，
+// ping / UDP 改载荷时能直接看出来。（100 B/s → 100 Kbps，对数插值）
+const RATE_FLOOR = 100;     // 100 B/s → 蓝
+const LOW_RAMP = [[0x1d, 0x4e, 0xd8], [0x22, 0xd3, 0xee]];
+
+function mixColor(a, b, k) {
+  return "#" + a.map((v, i) =>
+    Math.round(v + (b[i] - v) * k).toString(16).padStart(2, "0")).join("");
+}
+
+function rateColor(rate) {
+  if (rate < RATE_MIN) {
+    const lo = Math.log10(RATE_FLOOR), hi = Math.log10(RATE_MIN);
+    let t = (Math.log10(Math.max(rate, RATE_FLOOR)) - lo) / (hi - lo);
+    t = Math.min(1, Math.max(0, t));
+    return mixColor(LOW_RAMP[0], LOW_RAMP[1], t);
+  }
+  const lo = Math.log10(RATE_MIN), hi = Math.log10(RATE_MAX);
+  let t = (Math.log10(rate) - lo) / (hi - lo);
+  t = Math.min(1, Math.max(0, t));                 // 钳到 [0,1]
+  const seg = t < 0.5 ? 0 : 1;
+  const k = t < 0.5 ? t / 0.5 : (t - 0.5) / 0.5;
+  return mixColor(RAMP[seg], RAMP[seg + 1], k);
+}
+
+/* ------------------------------------------------------------------ *
+ * 有向边：一条物理链路拆成两条，各自独立计时
+ *   in_port 方向：邻居 → 本交换机
+ *   OUTPUT 方向：本交换机 → 邻居
+ * 边 id 由两端端点生成（见 buildTopologyModel），不再假定对端一定是主机。
+ * ------------------------------------------------------------------ */
+const IDLE_COLOR = "#33373d";
+const IDLE_WIDTH = 1.1;
+// 活跃边统一宽度：量级交给颜色和数字表达。
+// （原来按 log(速率) 缩放，但它在 56 Kbps 左右就顶到上限，
+//   之后所有速率都是同一个粗细——等于一个不携带信息的二值通道。）
+const ACTIVE_WIDTH = 4;
+
+/* ------------------------------------------------------------------ *
+ * 拓扑模型：/topology → 节点 / 物理链路 / 有向边 / 端口方向映射
+ *
+ * 一条物理链路（交换机↔交换机、主机↔交换机）拆成两条有向视觉边。
+ * 流表方向规则：
+ *   match.in_port=P  → 端口 P 的邻居 → 本交换机
+ *   actions OUTPUT:N → 本交换机 → 端口 N 的邻居
+ * 交换机间链路两端会分别看到同一条流（S1 的 OUTPUT 与 S2 的 in_port），
+ * 这里把它们映射到同一条有向边，速率取 max。
+ * ------------------------------------------------------------------ */
+
+// 仅用于「任务 1 的 4×4 基准网格」：/topology.hosts 为空时先占位，
+// 真实主机发现后会被同一套模型覆盖。非基准拓扑（如 topo_random.py）绝不套用，
+// 否则会把主机画到根本不存在的四角上 —— 那些拓扑的主机位置只能来自 /topology。
+const FALLBACK_HOSTS = [
+  { dpid: "1", port: 3, name: "h1" },
+  { dpid: "4", port: 3, name: "h2" },
+  { dpid: "13", port: 3, name: "h3" },
+  { dpid: "16", port: 3, name: "h4" },
+];
+
+function epSwitch(dpid, port) {
+  const d = normDpid(dpid);
+  const p = Number(port);
+  if (!d || !Number.isInteger(p) || p < 0) return null;
+  return { kind: "switch", dpid: d, port: p };
+}
+
+function epHost(name) { return { kind: "host", id: name }; }
+function epKey(ep) { return ep.kind === "switch" ? `s${ep.dpid}:${ep.port}` : ep.id; }
+function epNodeId(ep) { return ep.kind === "switch" ? `s${ep.dpid}` : ep.id; }
+function linkPairKey(a, b) { return [epKey(a), epKey(b)].sort().join("~"); }
+
+// 兼容当前控制器的扁平字段（src_dpid/src_port）和 Ryu REST 的嵌套字段（src.dpid/src.port_no）
+function normalizeLinkEndpoint(obj) {
+  if (!obj || typeof obj !== "object") return null;
+  const dpid = obj.dpid ?? obj.switch ?? obj.switch_dpid ?? obj.datapath_id;
+  const port = obj.port ?? obj.port_no ?? obj.src_port ?? obj.dst_port;
+  return epSwitch(dpid, port);
+}
+
+function normalizeTopology(raw) {
+  const out = {
+    switches: [], links: [], hosts: [],
+    floodReady: !!raw.flood_ready, settled: !!raw.topo_settled,
+  };
+
+  let rawSwitches = raw.switches || raw.nodes || [];
+  // 也接受 {"1": {...}, "2": {...}} 这种按 dpid 索引的对象
+  if (!Array.isArray(rawSwitches) && rawSwitches && typeof rawSwitches === "object") {
+    rawSwitches = Object.entries(rawSwitches).map(([k, v]) =>
+      v && typeof v === "object" ? Object.assign({ dpid: k }, v) : { dpid: k }
+    );
+  }
+  const swSeen = new Set();
+  (rawSwitches || []).forEach((s) => {
+    let dpid;
+    if (typeof s === "number" || typeof s === "string") dpid = normDpid(s);
+    else if (s && typeof s === "object") dpid = normDpid(s.dpid ?? s.id ?? s.switch_id);
+    if (!dpid || swSeen.has(dpid)) return;
+    swSeen.add(dpid);
+    const ports = (s && Array.isArray(s.ports) ? s.ports : [])
+      .map((p) => Number(p && typeof p === "object" ? (p.port_no ?? p.port) : p))
+      .filter((p) => Number.isInteger(p));
+    out.switches.push({ dpid, ports, degree: Number(s && s.degree) || 0 });
+  });
+
+  const linkSeen = new Set();
+  (raw.links || []).forEach((l) => {
+    if (!l) return;
+    const a = normalizeLinkEndpoint(
+      l.src || l.source || (l.src_dpid !== undefined ? { dpid: l.src_dpid, port: l.src_port } : null)
+    );
+    const b = normalizeLinkEndpoint(
+      l.dst || l.target || (l.dst_dpid !== undefined ? { dpid: l.dst_dpid, port: l.dst_port } : null)
+    );
+    if (!a || !b) return;
+    const k = linkPairKey(a, b);
+    if (linkSeen.has(k)) return;
+    linkSeen.add(k);
+    out.links.push({ a, b, key: k });
+  });
+
+  const hostSeen = new Set();
+  (raw.hosts || []).forEach((h) => {
+    if (!h || typeof h !== "object") return;
+    const ep = epSwitch(h.dpid ?? h.switch ?? h.switch_dpid ?? h.datapath_id,
+                        h.port ?? h.port_no ?? h.in_port);
+    if (!ep) return;
+    const k = `${ep.dpid}:${ep.port}`;
+    if (hostSeen.has(k)) return;
+    hostSeen.add(k);
+    out.hosts.push({
+      dpid: ep.dpid, port: ep.port,
+      mac: String(h.mac ?? h.dl_src ?? h.hw_addr ?? ""),
+      name: String(h.name ?? h.hostname ?? ""),
+    });
+  });
+
+  return out;
+}
+
+function hostNodeName(h, used) {
+  let name = h.name || "";
+  if (!name && h.mac) {
+    // 本项目的 MAC 是 00:00:00:00:00:0N，与 hN 一一对应
+    const m = h.mac.match(/:([0-9a-f]{2})$/i);
+    if (m) {
+      const n = parseInt(m[1], 16);
+      if (n > 0) name = "h" + n;
+    }
+  }
+  if (!name) name = `h${h.dpid}-${h.port}`;
+  let unique = name;
+  let i = 2;
+  while (used.has(unique)) unique = `${name}-${i++}`;
+  used.add(unique);
+  return unique;
+}
+
+function buildTopologyModel(raw, source) {
+  const norm = normalizeTopology(raw);
+  const switches = norm.switches.map((s) => s.dpid).sort((a, b) => Number(a) - Number(b));
+  const switchSet = new Set(switches);
+
+  // 主机优先级：/topology.hosts > 输入框覆盖 > 四角占位。
+  // 四角占位只对任务 1 的基准网格成立；其它拓扑若 /topology 还没给出主机，
+  // 就保持空，绝不猜测位置。
+  const switchLinks = norm.links.filter(
+    (l) => l.a.kind === "switch" && l.b.kind === "switch"
+  );
+  const isBaselineGrid =
+    switches.length === 16 &&
+    switches.every((d, i) => Number(d) === i + 1) &&
+    switchLinks.length === 24;
+
+  let hosts = [];
+  let hostSource = "topology";
+  if (norm.hosts.length) {
+    const used = new Set();
+    hosts = norm.hosts.map((h) => ({
+      dpid: h.dpid, port: h.port, mac: h.mac,
+      name: hostNodeName(h, used), placeholder: false,
+    }));
+  } else if (Object.keys(portMap).length) {
+    const used = new Set();
+    hostSource = "portmap";
+    Object.entries(portMap).forEach(([dpid, ports]) => {
+      Object.keys(ports).map(Number).sort((a, b) => a - b).forEach((port) => {
+        const rawName = ports[port];
+        let name = rawName;
+        let i = 2;
+        while (used.has(name)) name = `${rawName}-${i++}`;
+        used.add(name);
+        hosts.push({ dpid, port, mac: "", name, placeholder: true });
+      });
+    });
+  } else if (isBaselineGrid) {
+    const used = new Set();
+    hostSource = "fallback";
+    hosts = FALLBACK_HOSTS.map((h) => {
+      let name = h.name;
+      let i = 2;
+      while (used.has(name)) name = `${h.name}-${i++}`;
+      used.add(name);
+      return { dpid: h.dpid, port: h.port, mac: "", name, placeholder: true };
+    });
+  } else {
+    // 非基准拓扑：没有实时主机数据就显示 0 台，等待 /topology.hosts。
+    hostSource = "none";
+    hosts = [];
+  }
+  hosts = hosts.filter((h) => switchSet.has(h.dpid));
+
+  const nodes = [];
+  switches.forEach((d) => nodes.push({ id: `s${d}`, label: `s${d}`, group: "switch", kind: "switch" }));
+  hosts.forEach((h) => nodes.push({
+    id: h.name, label: h.name, group: "host", kind: "host",
+    placeholder: h.placeholder,
+    title: h.placeholder
+      ? "主机尚未被控制器发现，当前为占位位置；在 Mininet 里 pingall 后会自动替换"
+      : (h.mac || undefined),
+  }));
+
+  const physical = [];
+  const seenLinks = new Set();
+  function addPhysical(a, b) {
+    if (!a || !b) return;
+    if (a.kind === "switch" && !switchSet.has(a.dpid)) return;
+    if (b.kind === "switch" && !switchSet.has(b.dpid)) return;
+    if (a.kind === "host" && b.kind === "host") return;
+    const key = linkPairKey(a, b);
+    if (seenLinks.has(key)) return;
+    seenLinks.add(key);
+    physical.push({ key, a, b });
+  }
+  norm.links.forEach((l) => addPhysical(l.a, l.b));
+  hosts.forEach((h) => addPhysical(epSwitch(h.dpid, h.port), epHost(h.name)));
+
+  const inEdge = new Map();    // "dpid:port" → 邻居 → 本交换机 的边 id
+  const outEdge = new Map();   // "dpid:port" → 本交换机 → 邻居 的边 id
+  const edgeByNodes = new Map(); // "from\0to" → 有向边 id，供路径高亮使用
+  const directed = [];
+
+  physical.forEach(({ a, b }) => {
+    const aKey = epKey(a), bKey = epKey(b);
+    const aNode = epNodeId(a), bNode = epNodeId(b);
+    const fwd = `d:${aKey}>${bKey}`;
+    const rev = `d:${bKey}>${aKey}`;
+    const portOf = (from, to) => {
+      if (from.kind === "switch") return to.kind === "switch" ? `${from.port}→${to.port}` : String(from.port);
+      return to.kind === "switch" ? String(to.port) : "";
+    };
+    directed.push({ id: fwd, from: aNode, to: bNode, portText: portOf(a, b) });
+    directed.push({ id: rev, from: bNode, to: aNode, portText: portOf(b, a) });
+    edgeByNodes.set(`${aNode}\u0000${bNode}`, fwd);
+    edgeByNodes.set(`${bNode}\u0000${aNode}`, rev);
+
+    if (a.kind === "switch") {
+      outEdge.set(`${a.dpid}:${a.port}`, fwd);
+      inEdge.set(`${a.dpid}:${a.port}`, rev);
+    }
+    if (b.kind === "switch") {
+      outEdge.set(`${b.dpid}:${b.port}`, rev);
+      inEdge.set(`${b.dpid}:${b.port}`, fwd);
+    }
+  });
+
+  return {
+    switches, nodes, hosts, physical, directed, inEdge, outEdge, edgeByNodes,
+    floodReady: norm.floodReady, settled: norm.settled,
+    source, hostSource, hostFallback: hostSource !== "topology",
+    signature: JSON.stringify({
+      s: switches,
+      l: physical.map((p) => p.key).sort(),
+      h: hosts.map((h) => `${h.name}@${h.dpid}:${h.port}:${h.placeholder ? 1 : 0}`).sort(),
+    }),
+  };
+}
+
+// 箭头放在目标端：中点留给速率标签，方向也不会和标签叠在一起。
+// 空闲时小一点，有流量时放大（scaleFactor 在 poll 里改）。
+function arrowAt(scale) {
+  return { to: { enabled: true, scaleFactor: scale, type: "arrow" } };
+}
+
+/* ------------------------------------------------------------------ *
+ * 日志
+ * ------------------------------------------------------------------ */
+function log(msg, cls) {
+  const stamp = fmtTime(new Date());
+  ["log", "log-full"].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
+    const line = document.createElement("div");
+    const t = document.createElement("span");
+    t.className = "t";
+    t.textContent = stamp;
+    const m = document.createElement("span");
+    if (cls) m.className = cls;
+    m.textContent = " " + msg;
+    line.appendChild(t);
+    line.appendChild(m);
+    el.appendChild(line);
+    while (el.childNodes.length > 200) el.removeChild(el.firstChild);
+    if (nearBottom) el.scrollTop = el.scrollHeight;
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * 后端命令台：只读记录页面发出的请求（含实际 ping argv）
+ * ------------------------------------------------------------------ */
+const CMD_MAX = 300;
+
+function commandText(method, path, body, data) {
+  // mininet_agent 会把实际执行的 argv 放在 command 里，优先展示它
+  if (data && data.command) {
+    return Array.isArray(data.command) ? data.command.join(" ") : String(data.command);
+  }
+  let text = `${method} ${path}`;
+  if (body !== null && body !== undefined) text += " " + JSON.stringify(body);
+  return text;
+}
+
+function cmdLog(channel, text, status, ms, cls) {
+  const el = $("cmd-log");
+  if (!el) return;
+  const full = String(text);
+  const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  const line = document.createElement("div");
+  line.className = "cmd-line";
+
+  const t = document.createElement("span");
+  t.className = "t";
+  t.textContent = fmtTime(new Date());
+
+  const ch = document.createElement("span");
+  ch.className = "ch";
+  ch.textContent = channel;
+
+  const tx = document.createElement("span");
+  tx.className = "txt";
+  tx.textContent = full;
+  tx.title = full;
+
+  const st = document.createElement("span");
+  st.className = "st " + (cls === "err" ? "err" : "ok");
+  st.textContent = status === null || status === undefined ? "—" : String(status);
+
+  const msEl = document.createElement("span");
+  msEl.className = "ms";
+  msEl.textContent = ms === null || ms === undefined ? "—" : `${Math.max(0, Math.round(ms))} ms`;
+
+  line.append(t, ch, tx, st, msEl);
+  el.appendChild(line);
+  while (el.childNodes.length > CMD_MAX) el.removeChild(el.firstChild);
+  if (nearBottom) el.scrollTop = el.scrollHeight;
+
+  const last = $("cmd-last");
+  const statusText = status === null || status === undefined ? "—" : String(status);
+  const msText = ms === null || ms === undefined ? "" : ` · ${Math.max(0, Math.round(ms))} ms`;
+  last.textContent = `${channel}  ${full}  · ${statusText}${msText}`;
+  last.title = full;
+}
+
+/* ------------------------------------------------------------------ *
+ * 网络图
+ * ------------------------------------------------------------------ */
+const netEl = $("net");
+
+// 这些要等 vis.js 确认可用后才能创建，所以先留空、由 initNetwork() 赋值
+let nodes = null;
+let edges = null;
+let network = null;
+
+// vis-network 9.x 的顶层导出是 vis.Network / vis.DataSet；
+// 只有老的 vis.js 4.x 才是 vis.network.Network / vis.data.DataSet。两种都认。
+function visCtor(kind) {
+  if (typeof vis === "undefined") return null;
+  if (kind === "Network") return vis.Network || (vis.network && vis.network.Network) || null;
+  return vis.DataSet || (vis.data && vis.data.DataSet) || null;
+}
+
+const PHYSICS_OPTS = {
+  enabled: true,
+  solver: "forceAtlas2Based",
+  forceAtlas2Based: {
+    gravitationalConstant: -62,
+    centralGravity: 0.012,
+    springLength: 150,
+    springConstant: 0.075,
+    damping: 0.42,
+    avoidOverlap: 0.9,
+  },
+  stabilization: { enabled: true, iterations: 900, updateInterval: 25, fit: true },
+  minVelocity: 0.75,
+};
+
+function initNetwork() {
+  const Network = visCtor("Network");
+  const DataSet = visCtor("DataSet");
+  nodes = new DataSet();
+  edges = new DataSet();
+
+  network = new Network(
+    netEl,
+    { nodes, edges },
+    {
+      physics: false,
+      // 边多的时候自动布局未必好看：允许手动拖动节点，dragEnd 时记到
+      // localStorage，刷新/拓扑重建后沿用。另有「重置布局」恢复自动排布。
+      interaction: { hover: true, dragNodes: true },
+      nodes: { borderWidth: 2, font: { color: "#ede8dc", size: 13, face: "DejaVu Sans Mono" } },
+      groups: {
+        // ⚠ vis-network 合并顺序是「group 覆盖 node」：节点自己写
+        // shape:"custom" 会被 group 的 shape 顶掉（实测 nodeOptions.shape 仍是 box）。
+        // 所以自定义形状必须写在这里；节点上的 shape/ctxRenderer 只是兜底。
+        host: {
+          // 端点设备：立体视图画球体，平面视图画椭圆
+          shape: "custom", ctxRenderer: nodeRenderer,
+          color: {
+            background: "#24272c", border: "#e3a455",
+            highlight: { background: "#24272c", border: "#f0b76a" },
+          },
+          font: { color: "#ede8dc", size: 13, face: "DejaVu Sans Mono" },
+        },
+        switch: {
+          // 转发设备：立体视图画等距方块，平面视图画矩形
+          shape: "custom", ctxRenderer: nodeRenderer,
+          color: {
+            background: "#1b1e23", border: "#8d8b84",
+            highlight: { background: "#1b1e23", border: "#f0b76a" },
+          },
+          font: { color: "#ede8dc", size: 13, face: "DejaVu Sans Mono" },
+        },
+      },
+      edges: {
+        width: 1.1,
+        smooth: false,
+        color: { color: "#33373d", highlight: "#e3a455" },
+        font: {
+          color: "#8d8b84", size: 10, face: "DejaVu Sans Mono",
+          strokeWidth: 4, strokeColor: "#14161a", align: "horizontal",
+        },
+      },
+    }
+  );
+
+  // 物理布局只在没有规则网格可依时使用；稳定后立刻冻结，避免 2s 轮询时抖动
+  network.on("stabilizationIterationsDone", () => {
+    if (layoutMode !== "physics") return;
+    network.setOptions({ physics: false });
+    network.fit({ animation: false, padding: 44, maxZoomLevel: 1.3, minZoomLevel: 0.25 });
+    log("多节点布局已稳定，物理引擎已冻结", "ok");
+  });
+
+  // 拖完节点记住位置；下次刷新/拓扑重建沿用，不再被自动布局冲掉。
+  // 顺手固定被拖过的节点，避免力导向残余把刚摆好的位置又拉走。
+  network.on("dragEnd", (params) => {
+    ((params && params.nodes) || []).forEach((id) => {
+      if (nodes.get(id)) nodes.update({ id, fixed: true });
+    });
+    rememberPositions();
+  });
+
+  // 点节点看详情，点空白处收起（不影响拖拽/缩放）
+  network.on("click", (params) => {
+    if (params.nodes && params.nodes.length) openNodeInfo(String(params.nodes[0]));
+    else closeNodeInfo();
+  });
+}
+
+/* ---------------- 布局 ---------------- */
+
+const GRID_X = 168;
+const GRID_Y = 138;
+
+// 识别 n×n 规则网格（本项目的 4×4 = 16 台交换机）。命中就给出确定的坐标，
+// 比力导向布局更接近拓扑图，也天然不会重叠。其它拓扑返回 null 走物理布局。
+function detectGrid(model) {
+  const dpids = model.switches;
+  const n = dpids.length;
+  if (n < 4) return null;
+  const cols = Math.round(Math.sqrt(n));
+  if (cols < 2 || cols * cols !== n) return null;
+  const rows = cols;
+
+  const expected = new Set();
+  const pair = (a, b) => [a, b].sort().join("~");
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (c + 1 < cols) expected.add(pair(dpids[i], dpids[i + 1]));
+      if (r + 1 < rows) expected.add(pair(dpids[i], dpids[i + cols]));
+    }
+  }
+  const actual = new Set();
+  model.physical.forEach((p) => {
+    if (p.a.kind === "switch" && p.b.kind === "switch") actual.add(pair(p.a.dpid, p.b.dpid));
+  });
+  if (actual.size !== expected.size) return null;
+  for (const k of expected) if (!actual.has(k)) return null;
+  for (const k of actual) if (!expected.has(k)) return null;
+
+  const pos = new Map();
+  dpids.forEach((d, i) => {
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    pos.set(d, {
+      x: (c - (cols - 1) / 2) * GRID_X,
+      y: (r - (rows - 1) / 2) * GRID_Y,
+      row: r, col: c, rows, cols,
+    });
+  });
+  return { pos, rows, cols };
+}
+
+// 主机放在网格外侧：上排朝上、下排朝下、左右列朝外。同一交换机多台主机横向排开。
+function placeGridHosts(model, grid, positions) {
+  const bySwitch = new Map();
+  model.hosts.forEach((h) => {
+    if (!bySwitch.has(h.dpid)) bySwitch.set(h.dpid, []);
+    bySwitch.get(h.dpid).push(h);
+  });
+  bySwitch.forEach((list, dpid) => {
+    const p = grid.pos.get(dpid);
+    if (!p) return;
+    let side;
+    if (p.row === 0) side = "top";
+    else if (p.row === p.rows - 1) side = "bottom";
+    else if (p.col === 0) side = "left";
+    else if (p.col === p.cols - 1) side = "right";
+    else side = "top";
+
+    list.sort((a, b) => a.port - b.port);
+    list.forEach((h, i) => {
+      const off = (i - (list.length - 1) / 2) * 54;
+      let x = p.x, y = p.y;
+      if (side === "top") { x += off; y -= 72; }
+      else if (side === "bottom") { x += off; y += 72; }
+      else if (side === "left") { x -= 80; y += off; }
+      else { x += 80; y += off; }
+      positions.set(h.name, { x, y });
+    });
+  });
+}
+
+function idleNodeStyle(n) {
+  if (n.group === "host") {
+    if (n.placeholder) {
+      return {
+        borderWidth: 2,
+        color: { background: "#24272c", border: "#5d5c57" },
+        shapeProperties: { borderRadius: 2, borderDashes: [3, 3] },
+      };
+    }
+    return {
+      borderWidth: 2,
+      color: { background: "#24272c", border: "#e3a455" },
+      shapeProperties: { borderRadius: 2 },
+    };
+  }
+  return { borderWidth: 2, color: { background: "#1b1e23", border: "#8d8b84" } };
+}
+
+/* ---------------- 节点绘制：立体 / 平面 ---------------- *
+ * vis-network 的 ctxRenderer 只给坐标和状态，形状完全由页面画。
+ * 这里不改变任何布局坐标，立体感来自等距方块、球体高光、地面阴影，
+ * 所以网格与力导向布局都能用，切换视图也不会重排节点。
+ */
+const PATH_COLOR = "#e3a455";
+const PATH_DIM_EDGE = "#24282e";
+// 给路径弧加一圈琥珀色柔光：叠在实时速率色下面，视觉上像从线网里“浮”起来。
+// 只作用于路径边，普通活跃边明确关闭阴影，避免整张图发光。
+// 注：这里曾经有一个 PATH_SHADOW（canvas shadowBlur 14）给路径做柔光。
+// 但 canvas 的阴影是按每次 fill/stroke 单独做高斯模糊的：12 条路径边就让
+// 一次整图重绘从 3.5ms 涨到 12.3ms。拖动节点、缩放、每次样式变化都会重绘，
+// 代价不可接受。现在路径靠「琥珀色 + 加宽 + 背景压暗 + 节点提亮」浮起来，
+// 不再使用任何 shadowBlur。
+const NO_SHADOW = { enabled: false };
+const DIM_SW = { width: 54, height: 46 };
+const DIM_HOST = { width: 40, height: 38 };
+
+function shadeColor(hex, amount) {
+  const s = String(hex || "#000000").replace("#", "");
+  const full = s.length === 3 ? s.split("").map((c) => c + c).join("") : s;
+  const base = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) || 0);
+  const goal = amount < 0 ? 0 : 255;
+  const k = Math.abs(amount);
+  return "#" + base.map((v) =>
+    Math.round(v + (goal - v) * k).toString(16).padStart(2, "0")).join("");
+}
+
+function roundedRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  ctx.lineTo(x + rr, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+  ctx.lineTo(x, y + rr);
+  ctx.quadraticCurveTo(x, y, x + rr, y);
+  ctx.closePath();
+}
+
+function drawSwitch3d(ctx, x, y, bg, stroke, { selected, placeholder, onPath }) {
+  const half = 21, topY = y - 22, sideY = 12;
+  // 地面阴影：让节点从画布上“浮”起来
+  ctx.beginPath();
+  ctx.ellipse(x, y + 14, 22, 6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,.36)";
+  ctx.fill();
+
+  const poly = (pts, fill) => {
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = selected ? 2.2 : 1.35;
+    ctx.stroke();
+  };
+  // 左侧面、右侧面、顶面（先画暗部，再压顶面）
+  poly([[x - half, y - 10], [x, y], [x, y + sideY], [x - half, y + 2]],
+       shadeColor(bg, -0.16));
+  poly([[x + half, y - 10], [x, y], [x, y + sideY], [x + half, y + 2]],
+       shadeColor(bg, 0.07));
+  poly([[x, topY], [x + half, y - 10], [x, y], [x - half, y - 10]],
+       shadeColor(bg, onPath ? 0.3 : 0.2));
+
+  if (onPath) {
+    // 顶面描边加亮，配合节点外框标出“这是当前路径”
+    ctx.beginPath();
+    ctx.moveTo(x, topY);
+    ctx.lineTo(x + half, y - 10);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x - half, y - 10);
+    ctx.closePath();
+    ctx.strokeStyle = PATH_COLOR;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  if (placeholder) {
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - half + 4, y - 14, half * 2 - 8, 16);
+    ctx.setLineDash([]);
+  }
+}
+
+function drawHost3d(ctx, x, y, bg, stroke, { selected, placeholder, onPath }) {
+  const r = 13;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 12, 13, 4.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,.36)";
+  ctx.fill();
+
+  const g = ctx.createRadialGradient(x - 4, y - 6, 2, x, y - 1, r + 2);
+  g.addColorStop(0, shadeColor(stroke, 0.62));
+  g.addColorStop(0.42, shadeColor(stroke, 0.12));
+  g.addColorStop(1, shadeColor(bg, -0.08));
+  ctx.beginPath();
+  ctx.arc(x, y - 1, r, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = selected ? 2.4 : 1.6;
+  if (placeholder) ctx.setLineDash([3, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 高光：球体的“光源”固定左上方
+  ctx.beginPath();
+  ctx.ellipse(x - 4, y - 6, 3.6, 2.6, -0.5, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,.28)";
+  ctx.fill();
+
+  if (onPath) {
+    ctx.beginPath();
+    ctx.arc(x, y - 1, r + 3, 0, Math.PI * 2);
+    ctx.strokeStyle = PATH_COLOR;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+}
+
+function drawSwitchFlat(ctx, x, y, bg, stroke, { selected, placeholder, onPath }) {
+  const w = 44, h = 30;
+  roundedRect(ctx, x - w / 2, y - h / 2, w, h, 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = selected ? 2.6 : 2;
+  if (placeholder) ctx.setLineDash([3, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (onPath) {
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2 + 3, y - h / 2 + 3);
+    ctx.lineTo(x + w / 2 - 3, y - h / 2 + 3);
+    ctx.strokeStyle = PATH_COLOR;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+function drawHostFlat(ctx, x, y, bg, stroke, { selected, placeholder, onPath }) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, 15, 11, 0, 0, Math.PI * 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = selected ? 2.6 : 2;
+  if (placeholder) ctx.setLineDash([3, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (onPath) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 17.5, 13.5, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = PATH_COLOR;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+  }
+}
+
+function nodeRenderer({ ctx, id, x, y, state, label }) {
+  const n = (nodes && nodes.get(id)) || {};
+  const isHost = n.group === "host";
+  const dim = isHost ? DIM_HOST : DIM_SW;
+  const color = n.color && typeof n.color === "object" ? n.color : {};
+  const bg = color.background || (isHost ? "#24272c" : "#1b1e23");
+  const baseBorder = color.border || (isHost ? "#e3a455" : "#8d8b84");
+  const selected = !!(state && state.selected);
+  const hover = !!(state && state.hover);
+  const onPath = !!(pathOverlay && pathOverlay.visible && pathOverlay.nodeSet.has(id));
+  const dimmed = !!(pathOverlay && pathOverlay.visible && !onPath);
+  const stroke = selected ? "#f0b76a" : (hover ? "#f0b76a" : baseBorder);
+  const opts = { selected, hover, placeholder: !!n.placeholder, onPath };
+
+  const drawNode = () => {
+    ctx.save();
+    ctx.globalAlpha = dimmed ? 0.42 : 1;
+    // 这里刻意不用 ctx.shadowBlur 做“路径节点发光”：虚线动画期间整图
+    // 每秒重绘 30 次，每个节点的每一次 fill/stroke 都会各做一遍高斯模糊，
+    // 6 个路径节点就能把单帧从 ~6ms 拉到 ~16ms。路径感由琥珀描边、
+    // 顶面提亮和背景压暗表达，足够清楚且几乎不花额外时间。
+    if (view3d) {
+      if (isHost) drawHost3d(ctx, x, y, bg, stroke, opts);
+      else drawSwitch3d(ctx, x, y, bg, stroke, opts);
+    } else if (isHost) {
+      drawHostFlat(ctx, x, y, bg, stroke, opts);
+    } else {
+      drawSwitchFlat(ctx, x, y, bg, stroke, opts);
+    }
+    ctx.restore();
+  };
+
+  // vis 在 drawNode 之后单独调用它，标签不会跟着形状一起被裁剪
+  const drawExternalLabel = () => {
+    if (label === undefined || label === null || label === "") return;
+    const pad = view3d ? (isHost ? 20 : 24) : (isHost ? 22 : 25);
+    ctx.font = `${selected || onPath ? "600 " : ""}12px "DejaVu Sans Mono","Noto Sans Mono",monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = dimmed ? "#5d5c57" : (onPath ? "#f0c688" : "#ede8dc");
+    ctx.fillText(String(label), x, y + pad);
+  };
+
+  return { drawNode, drawExternalLabel, nodeDimensions: dim };
+}
+
+function setView3d(on, { quiet = false } = {}) {
+  view3d = !!on;
+  try { localStorage.setItem(VIEW3D_KEY, view3d ? "1" : "0"); } catch (_) { /* 忽略 */ }
+  const b = $("view-3d");
+  if (b) {
+    b.textContent = view3d ? "立体" : "平面";
+    b.classList.toggle("on", view3d);
+    b.setAttribute("aria-pressed", view3d ? "true" : "false");
+  }
+  if (network) network.redraw();
+  if (!quiet) log(view3d ? "拓扑切换为立体视图" : "拓扑切换为平面视图", "ok");
+}
+
+$("view-3d").addEventListener("click", () => setView3d(!view3d));
+
+/* ---------------- 手动布局 ---------------- */
+
+// 只记录当前图里的节点，避免把已删除节点的旧坐标一直带着。
+function rememberPositions() {
+  if (!network || !nodes) return;
+  let pos;
+  try { pos = network.getPositions(); } catch (_) { return; }
+  nodes.getIds().forEach((id) => {
+    const p = pos[id];
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+      savedPositions.set(String(id), { x: p.x, y: p.y });
+    }
+  });
+  try {
+    localStorage.setItem(POS_KEY, JSON.stringify(Object.fromEntries(savedPositions)));
+  } catch (_) { /* 隐私模式等写不进去就只在本次会话生效 */ }
+}
+
+// 清空手动位置，回到当前拓扑的自动排布（网格用固定坐标，其它重新力导向）。
+function resetLayout({ quiet = false } = {}) {
+  savedPositions.clear();
+  try { localStorage.removeItem(POS_KEY); } catch (_) { /* 忽略 */ }
+  if (!network || !topoModel || !topoModel.nodes.length) return;
+
+  const grid = detectGrid(topoModel);
+  if (grid) {
+    layoutMode = "grid";
+    const positions = new Map();
+    grid.pos.forEach((p, dpid) => positions.set(`s${dpid}`, { x: p.x, y: p.y }));
+    placeGridHosts(topoModel, grid, positions);
+    positions.forEach((p, id) => {
+      if (nodes.get(id)) nodes.update({ id, x: p.x, y: p.y, fixed: true });
+    });
+    network.setOptions({ physics: false });
+    setTimeout(() => {
+      if (network) network.fit({ animation: false, padding: 44, maxZoomLevel: 1.3, minZoomLevel: 0.25 });
+    }, 40);
+  } else {
+    layoutMode = "physics";
+    nodes.getIds().forEach((id) => nodes.update({ id, fixed: false }));
+    network.setOptions({ physics: PHYSICS_OPTS });
+    network.stabilize(PHYSICS_OPTS.stabilization.iterations);
+  }
+  if (!quiet) log("布局已重置：已清除手动位置并按当前拓扑重新排布", "ok");
+}
+
+$("layout-reset").addEventListener("click", () => resetLayout());
+
+// 用 /topology 生成的模型重建图。签名没变就直接返回 false，不打断用户的缩放/平移。
+function syncTopology(model) {
+  if (!model) return false;
+  topoModel = model;
+  if (model.signature === topoSig && nodes.getIds().length) return false;
+
+  topoSig = model.signature;
+  nodes.clear();
+  edges.clear();
+  dashPhase.clear();
+  activeEdges.clear();
+  // 元素是重新 add 的，样式缓存里的旧签名不再可信，清掉让下一轮重新写入
+  edgeStyleSig.clear();
+  nodeStyleSig.clear();
+  prevBytes = new Map();
+
+  const grid = model.nodes.length ? detectGrid(model) : null;
+  layoutMode = grid ? "grid" : (model.nodes.length ? "physics" : "none");
+  const positions = new Map();
+  if (grid) {
+    grid.pos.forEach((p, dpid) => positions.set(`s${dpid}`, { x: p.x, y: p.y }));
+    placeGridHosts(model, grid, positions);
+  }
+
+  model.nodes.forEach((n) => {
+    const base = {
+      id: n.id, label: n.label, group: n.group, kind: n.kind, title: n.title,
+      placeholder: !!n.placeholder,
+      // 自定义形状：立体感来自页面绘制，布局坐标不变
+      shape: "custom", ctxRenderer: nodeRenderer,
+    };
+    // 手动拖动过的节点优先用保存的坐标（固定住），其余仍按自动布局。
+    const pos = savedPositions.get(n.id) || positions.get(n.id);
+    if (pos) {
+      nodes.add(Object.assign(base, { x: pos.x, y: pos.y, fixed: true }, idleNodeStyle(base)));
+    } else {
+      nodes.add(Object.assign(base, { fixed: false }, idleNodeStyle(base)));
+    }
+  });
+
+  // 每条物理链路有两条有向弧。空闲时两条都画会形成双线 + 箭头，边一多就糊成
+  // 一团；这里先按无向链路分组，每条只显示一条细线（无箭头），另一条 hidden。
+  // 有流量或在路径上时，paintGraph 会只打开有方向意义的弧。
+  const pairMap = new Map();
+  model.directed.forEach((e) => {
+    const key = e.from < e.to ? `${e.from}|${e.to}` : `${e.to}|${e.from}`;
+    if (!pairMap.has(key)) pairMap.set(key, []);
+    pairMap.get(key).push(e.id);
+  });
+  edgePairs = [...pairMap.values()].map((ids) => ({ ids: ids.slice().sort() }));
+  const idleKeep = new Set(edgePairs.map((p) => p.ids[0]));
+
+  model.directed.forEach((e) => {
+    edges.add({
+      id: e.id, from: e.from, to: e.to,
+      smooth: { enabled: true, type: "curvedCW", roundness: 0.18 },
+      arrows: { to: { enabled: false } },
+      dashes: false,
+      color: { color: IDLE_COLOR, highlight: "#e3a455" },
+      width: IDLE_WIDTH,
+      hidden: !idleKeep.has(e.id),
+    });
+  });
+
+  if (grid) {
+    network.setOptions({ physics: false });
+    // 等 vis 把新数据装进 body 再取景
+    setTimeout(() => {
+      if (network && topoSig === model.signature) {
+        network.fit({ animation: false, padding: 44, maxZoomLevel: 1.3, minZoomLevel: 0.25 });
+      }
+    }, 40);
+  } else if (layoutMode === "physics") {
+    // 先把 physics 打开，再显式跑一轮 stabilization。
+    // 光 setOptions({physics}) 在 9.1.9 里只重建求解器，不会启动收敛。
+    network.setOptions({ physics: PHYSICS_OPTS });
+    network.stabilize(PHYSICS_OPTS.stabilization.iterations);
+  } else {
+    network.setOptions({ physics: false });
+  }
+
+  // 拓扑重建后，若之前算过路径，按新模型重新映射（节点/边 id 不变时无感）
+  if (lastPath && Array.isArray(lastPath.hops) && lastPath.hops.length) {
+    setPathOverlay(lastPath.hops, {
+      src: lastPath.src, dst: lastPath.dst,
+      applied: !!lastPath.appliedAt,
+    });
+  }
+  if (selectedNodeId) renderNodeInfo(true);
+  return true;
+}
+
+// 重置成空闲态由 paintGraph 统一完成：它每轮都会为所有边/节点算出完整
+// 样式，并把「变化过的」一次性批量写给 DataSet。原来这里逐条 update 的
+// resetEdgeStyles 每轮会额外触发 50+20 次整图重绘，已删除。
+
+/* ---------------- 路径高亮：与流表计数解耦 ----------------
+ * 问题背景：控制器下发的路径流只匹配 eth_dst，页面只能从增量推断方向；
+ * 单次 ping 很容易落在两个 2s 采样窗口之间，长路径看起来“缺几段”。
+ * 这里把“选定的路径”本身画出来：即使本轮没有流量，整条链也保持琥珀色，
+ * 有流量的路段继续用速率色 + 数字覆盖，用户能区分「路径」和「实时流量」。
+ */
+function pathEdgeId(a, b) {
+  if (!topoModel || !topoModel.edgeByNodes) return null;
+  return topoModel.edgeByNodes.get(`${a}\u0000${b}`) || null;
+}
+
+function setPathOverlay(hops, { src = "", dst = "", applied = false } = {}) {
+  const list = (hops || []).map(String).filter((id) => nodes && nodes.get(id));
+  const edgeSet = new Set();
+  for (let i = 0; i + 1 < list.length; i++) {
+    const eid = pathEdgeId(list[i], list[i + 1]);
+    if (eid) edgeSet.add(eid);
+  }
+  const wantHighlight = $("path-highlight") ? $("path-highlight").checked : true;
+  pathOverlay = {
+    src, dst, nodes: list, nodeSet: new Set(list),
+    edges: edgeSet, edgeSet, visible: wantHighlight, applied: !!applied,
+  };
+  refreshPathOverlay();
+}
+
+function refreshPathOverlay() {
+  if (!network) return;
+  // 传副本：paintGraph 会清空并重填 activeEdges
+  paintGraph(new Map(activeEdges));
+}
+
+function clearPathOverlay() {
+  pathOverlay = null;
+  refreshPathOverlay();
+}
+
+// 统一上色入口：活跃流量、路径、节点描边都在这里完成。
+// 返回本轮活跃方向数（与旧实现一致）。
+//
+// 性能注意：vis 9 里 DataSet 每调用一次 update()，内部就会 emit 一次
+// _dataUpdated/_dataChanged；Network 收到后直接 _redraw() 一整帧。也就是说
+// 「逐条 update」= 「逐条整图重绘」。空闲时一轮要刷 50 条边 + 20 个节点，
+// 就是 70 次全画布重绘（实测 3s 内 280 次 draw），页面当然卡。
+// 所以这里改为：先把所有条目算进 Map，和上一轮签名比对，最后一次性批量
+// update。稳态下（没有流量变化）一轮 0 次更新、0 次重绘。
+const edgeStyleSig = new Map();   // edge id -> 上一轮样式签名
+const nodeStyleSig = new Map();   // node id -> 上一轮样式签名
+
+function edgeStyleSignature(style) {
+  const c = style.color || {};
+  const arrow = (style.arrows && style.arrows.to) || {};
+  const sh = style.shadow || {};
+  return [
+    style.hidden ? 1 : 0,
+    c.color || "", c.highlight || "",
+    style.width == null ? "" : style.width,
+    style.label || "",
+    style.dashes ? 1 : 0,
+    arrow.enabled ? 1 : 0,
+    arrow.enabled ? (arrow.scaleFactor || "") : "",
+    sh.enabled ? 1 : 0,
+  ].join("\u0001");
+}
+
+function nodeStyleSignature(style) {
+  const c = style.color || {};
+  return [style.borderWidth, c.background || "", c.border || ""].join("\u0001");
+}
+
+function flushGraphStyles(wantEdges, wantNodes) {
+  const edgeBatch = [];
+  wantEdges.forEach((style, id) => {
+    const sig = edgeStyleSignature(style);
+    if (edgeStyleSig.get(id) === sig) return;
+    edgeStyleSig.set(id, sig);
+    edgeBatch.push(style);
+  });
+  if (edgeBatch.length) edges.update(edgeBatch);
+
+  const nodeBatch = [];
+  wantNodes.forEach((style, id) => {
+    const sig = nodeStyleSignature(style);
+    if (nodeStyleSig.get(id) === sig) return;
+    nodeStyleSig.set(id, sig);
+    nodeBatch.push(style);
+  });
+  if (nodeBatch.length) nodes.update(nodeBatch);
+}
+
+function paintGraph(edgeRate) {
+  const overlay = pathOverlay && pathOverlay.visible ? pathOverlay : null;
+  const hotNodes = new Map();
+  const wantEdges = new Map();
+  const wantNodes = new Map();
+  activeEdges.clear();
+  let activeCount = 0;
+
+  // 1) 有流量的方向：速率色 + 数字 + 虚线流动
+  edgeRate.forEach((rate, eid) => {
+    if (!(rate > 0)) return;
+    // DataSet.update 对不存在的 id 会“新增”而不是忽略，先确认边还在
+    const e = edges.get(eid);
+    if (!e) return;
+    activeCount++;
+    activeEdges.set(eid, rate);
+    const onPath = overlay ? overlay.edgeSet.has(eid) : false;
+    // 路径外仍有流量的边保留速率色，但收窄、不显示数字，避免和路径抢视线
+    const strong = !overlay || onPath;
+    const c = rateColor(rate);
+    wantEdges.set(eid, {
+      id: eid,
+      color: { color: c, highlight: c },
+      // 路径上的弧略宽，读路径时不会和背景流量混在一起
+      width: onPath ? 4.8 : (strong ? ACTIVE_WIDTH : 2.2),
+      label: strong ? fmtRate(rate) : "",
+      font: {
+        color: c, size: 10, face: "DejaVu Sans Mono",
+        strokeWidth: 4, strokeColor: "#14161a", align: "horizontal",
+      },
+      dashes: dashArray(),
+      arrows: arrowAt(strong ? 0.9 : 0.6),
+      // 全图不使用 shadowBlur：canvas 会对每个 fill/stroke 单独做高斯模糊，
+      // 虚线动画又是 30fps 整图重绘，5 条边就多花约 8ms/帧（实测软件渲染）。
+      shadow: NO_SHADOW,
+      hidden: false,
+    });
+    const prev = hotNodes.get(e.from);
+    if (!prev || rate > prev.rate) hotNodes.set(e.from, { rate, color: c });
+  });
+
+  if (overlay) {
+    // 本轮没有流量的路径段：保持琥珀色实线，整条链始终可读。
+    // 不用 shadowBlur：canvas 会对每条边单独做高斯模糊，整图重绘成本会翻几倍。
+    overlay.edgeSet.forEach((eid) => {
+      if (!edges.get(eid) || (edgeRate.get(eid) || 0) > 0) return;
+      wantEdges.set(eid, {
+        id: eid,
+        color: { color: PATH_COLOR, highlight: PATH_COLOR },
+        width: 3.6,
+        label: "",
+        dashes: false,
+        arrows: arrowAt(0.6),
+        shadow: NO_SHADOW,
+        hidden: false,
+      });
+    });
+  }
+
+  // 2) 精简连线：空闲链路只显示一条无箭头细线；某个方向有流量或属于当前
+  //    路径时，只打开这些「有方向意义」的弧，另一条隐藏。
+  //    没有流量、不在路径上的方向这里补上底样式（路径模式下压暗）。
+  edgePairs.forEach(({ ids }) => {
+    const lit = ids.filter(
+      (id) => (edgeRate.get(id) || 0) > 0 || (overlay && overlay.edgeSet.has(id))
+    );
+    const keep = lit.length ? null : ids[0];
+    ids.forEach((id) => {
+      const hidden = lit.length ? !lit.includes(id) : id !== keep;
+      const styled = wantEdges.get(id);
+      if (styled) { styled.hidden = hidden; return; }
+      wantEdges.set(id, {
+        id,
+        color: {
+          color: overlay ? PATH_DIM_EDGE : IDLE_COLOR,
+          highlight: overlay ? PATH_COLOR : "#e3a455",
+        },
+        width: overlay ? 1 : IDLE_WIDTH,
+        label: "",
+        dashes: false,
+        arrows: { to: { enabled: false } },
+        shadow: NO_SHADOW,
+        hidden,
+      });
+    });
+  });
+
+  // 3) 节点描边：路径节点琥珀、路径外压暗；有流量的节点用速率色
+  nodes.getIds().forEach((id) => {
+    const n = nodes.get(id);
+    if (!n) return;
+    const isHost = n.group === "host";
+    const baseBg = isHost ? "#24272c" : "#1b1e23";
+    const hot = hotNodes.get(id);
+    let border = hot ? hot.color : (isHost ? "#e3a455" : "#8d8b84");
+    let width = hot ? 3 : 2;
+    let bg = baseBg;
+    if (overlay) {
+      if (overlay.nodeSet.has(id)) {
+        border = PATH_COLOR;
+        width = 3;
+      } else if (hot) {
+        // 路径外仍有流量的节点保留流量色，但背景压暗
+        border = hot.color;
+        width = 2;
+        bg = isHost ? "#1e2024" : "#17191d";
+      } else {
+        border = "#3a3f46";
+        width = 1.2;
+        bg = isHost ? "#1c1e22" : "#17191d";
+      }
+    }
+    wantNodes.set(id, { id, borderWidth: width, color: { background: bg, border } });
+  });
+
+  flushGraphStyles(wantEdges, wantNodes);
+  return activeCount;
+}
+
+/* ------------------------------------------------------------------ *
+ * 采集
+ * ------------------------------------------------------------------ */
+
+let prevBytes = new Map();   // flowKey -> byte_count 上一次的值
+let lastFlowPollAt = 0;      // 上一轮真正拿到流表的时刻，用来算真实窗口长度
+let inFlight = false;
+let paused = false;
+
+/* 虚线流动：每条有向边维护自己的相位，只让活跃边动 */
+const DASH = { length: 9, gap: 5 };
+const DASH_PERIOD = DASH.length + DASH.gap;
+// vis 的路径是从 fromPoint 画到 toPoint；canvas 的 lineDashOffset 增大时虚线朝路径
+// 起点退，所以取负号才让它朝 from→to 流。若发现滚反了，把这里改成 +1。
+const DASH_DIR = -1;
+
+const dashPhase = new Map();    // 有向边 id -> 虚线偏移
+const activeEdges = new Map();  // 有向边 id -> bytes/s（本轮活跃的）
+
+// vis 的 dashes 只认布尔或数组（数组 = dash pattern），对象形式会被忽略
+function dashArray() { return [DASH.length, DASH.gap]; }
+
+// 控制代理（/api/*）只能走 serve.py，同源访问。
+// 顶部「Ryu 地址」改的是控制器 API；不能拿它去拼 /api，否则会打到 Ryu 上。
+const AGENT_BASE =
+  (location.protocol === "http:" || location.protocol === "https:")
+    ? location.origin
+    : "http://localhost:8000";
+
+const agentGet = (path, timeout = FETCH_TIMEOUT) =>
+  requestJSON(path, { timeout, base: AGENT_BASE });
+const agentPost = (path, body, timeout = FETCH_TIMEOUT) =>
+  requestJSON(path, { method: "POST", body, timeout, base: AGENT_BASE });
+const agentDelete = (path, timeout = FETCH_TIMEOUT) =>
+  requestJSON(path, { method: "DELETE", timeout, base: AGENT_BASE });
+
+async function requestJSON(path, {
+  method = "GET", body = null, timeout = FETCH_TIMEOUT, base = apiBase, logCmd,
+} = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeout);
+  const started = Date.now();
+  // /api/* 走控制代理，其余（/stats、/paths、/topology）走 Ryu。
+  // 不能按 base 判断：两者默认是同一个源（serve.py），base 相同。
+  const channel = path === "/api" || path.startsWith("/api/") ? "AGENT" : "RYU";
+  const shouldLog = logCmd === undefined ? method !== "GET" : logCmd;
+  let data = null;
+  try {
+    const opts = { method, signal: ctrl.signal, headers: { Accept: "application/json" } };
+    if (body !== null) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(base + path, opts);
+    if (!res.ok) {
+      // 代理会把上游故障写成 {"error": "..."}，把它带出来，别只剩一句 HTTP 502
+      let detail = "";
+      try {
+        const j = await res.json();
+        if (j && j.error) detail = "：" + j.error;
+      } catch (e) { /* 上游返回的不是 JSON，忽略 */ }
+      const err = new Error(`HTTP ${res.status} ${res.statusText}${detail}`);
+      err.status = res.status;
+      throw err;
+    }
+    data = await res.json();
+    if (shouldLog) {
+      cmdLog(channel, commandText(method, path, body, data), res.status, Date.now() - started, "ok");
+    }
+    return data;
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      const e = new Error(`请求超时（>${(timeout / 1000).toFixed(1)}s）`);
+      e.status = 0;
+      if (shouldLog) cmdLog(channel, commandText(method, path, body, data), "超时", Date.now() - started, "err");
+      throw e;
+    }
+    if (shouldLog) cmdLog(channel, commandText(method, path, body, data), err.status || "失败", Date.now() - started, "err");
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function getJSON(path, timeout = FETCH_TIMEOUT) {
+  return requestJSON(path, { timeout });
+}
+
+// 一轮轮询要拉全部交换机的流表。不要一次全发：serve.py 的监听队列默认只有 5，
+// 16 个并发连接会有一部分被内核丢掉，浏览器要等 1s 才重传，整轮轮询从
+// 实测 ~60ms 变成 ~1030ms——这就是「流量显示慢一拍」的元凶之一。
+// 限 4 个在途：实测 conc=4/6 约 50ms，conc=16 约 1030ms。
+const FLOW_FETCH_CONCURRENCY = 4;
+async function fetchFlows(dpids) {
+  const out = new Array(dpids.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < dpids.length) {
+      const i = next++;
+      const dpid = dpids[i];
+      try {
+        const data = await getJSON("/stats/flow/" + dpid);
+        // Ryu 返回 {"1": [ {...}, ... ]}，键是 dpid；取第一个键更稳妥
+        const key = Object.keys(data || {})[0];
+        out[i] = { dpid, flows: (key !== undefined && data[key]) || [] };
+      } catch (err) {
+        out[i] = { dpid, flows: [], err };
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(FLOW_FETCH_CONCURRENCY, dpids.length) }, worker)
+  );
+  return out;
+}
+
+// 优先 /topology（控制器应用提供交换机 + 链路 + 主机）；
+// 404 时退回 Ryu 自带 rest_topology（没有主机），再不行退回 /stats/switches。
+async function fetchTopology() {
+  try {
+    return { raw: await getJSON("/topology"), source: "/topology" };
+  } catch (err) {
+    if (err.status !== 404 && err.status !== 405) throw err;
+    try {
+      const [switches, links] = await Promise.all([
+        getJSON("/v1.0/topology/switches"),
+        getJSON("/v1.0/topology/links"),
+      ]);
+      return { raw: { switches, links, hosts: [] }, source: "/v1.0/topology" };
+    } catch (e2) {
+      const switches = await getJSON("/stats/switches");
+      return { raw: { switches, links: [], hosts: [] }, source: "/stats/switches" };
+    }
+  }
+}
+
+function noteTopoSource(source) {
+  if (source === topoSourceLogged) return;
+  topoSourceLogged = source;
+  if (source === "/topology") {
+    log("拓扑来源：/topology（交换机 + 链路 + 主机自动发现）", "ok");
+  } else if (source === "/v1.0/topology") {
+    log("拓扑来源：Ryu REST /v1.0/topology（没有主机发现，主机用占位或输入框覆盖）", "warn");
+  } else {
+    log("拓扑来源：/stats/switches（只有交换机，没有链路；请让 Ryu 加载 topo_discovery.py）", "warn");
+  }
+}
+
+function setConn(state, text) {
+  const dotCls = state === "ok" ? "ok" : state === "bad" ? "bad" : "idle";
+  $("conn").innerHTML = `<span class="dot ${dotCls}"></span>${text}`;
+}
+
+/* ------------------------------------------------------------------ *
+ * 节点详情：点击交换机/主机后，在画布右上角展开
+ * ------------------------------------------------------------------ */
+function escHtml(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function hostMetaOf(name) {
+  return hostMeta.get(name) || null;
+}
+
+function nodePathRole(id) {
+  if (!lastPath || !Array.isArray(lastPath.hops)) return "—";
+  const i = lastPath.hops.indexOf(id);
+  if (i < 0) return "不在当前路径";
+  if (i === 0) return "路径源";
+  if (i === lastPath.hops.length - 1) return "路径目的";
+  return `路径第 ${i + 1} 跳`;
+}
+
+async function refreshHostMeta(model) {
+  const m = model || topoModel;
+  if (!m) return;
+  hostMetaSig = (m.hosts || []).map((h) => h.name).join(",");
+  try {
+    const r = await agentGet("/api/hosts", 3000);
+    const list = Array.isArray(r) ? r : (r && Array.isArray(r.hosts) ? r.hosts : []);
+    const found = new Map();
+    list.forEach((h) => {
+      if (h && h.name) found.set(String(h.name), { ip: h.ip || "", mac: h.mac || "" });
+    });
+    if (found.size) hostMeta = found;
+    hostMetaAt = Date.now();
+    refreshNodeInfo();
+  } catch (_) {
+    // 控制代理没启动时 IP 不可得，不影响拓扑与流量；30s 后再试
+    hostMetaAt = Date.now();
+  }
+}
+
+function updateNodeStats(model, edgeRate, flowRows) {
+  if (!model) return;
+  const stats = new Map();
+  model.nodes.forEach((n) => stats.set(n.id, {
+    inRate: 0, outRate: 0, active: 0, flowCount: 0, flows: [],
+  }));
+  model.directed.forEach((e) => {
+    const rate = edgeRate.get(e.id) || 0;
+    if (!(rate > 0)) return;
+    const a = stats.get(e.from), b = stats.get(e.to);
+    if (a) { a.outRate += rate; a.active++; }
+    if (b) { b.inRate += rate; b.active++; }
+  });
+  flowRows.forEach((r) => {
+    if (r.discovery) return;
+    const st = stats.get(`s${r.dpid}`);
+    if (!st) return;
+    st.flowCount++;
+    if (r.rate > 0) st.flows.push(r);
+  });
+  stats.forEach((st) => st.flows.sort((a, b) => b.rate - a.rate));
+  nodeStats = stats;
+
+  if (selectedNodeId && !(nodes && nodes.get(selectedNodeId))) closeNodeInfo();
+  refreshNodeInfo();
+
+  // 主机 IP 不在 /topology 里，由控制代理提供；30s 刷新一次即可
+  if (model.hostSource === "topology") {
+    const sig = (model.hosts || []).map((h) => h.name).join(",");
+    if (sig !== hostMetaSig || Date.now() - hostMetaAt > 30000) refreshHostMeta(model);
+  }
+}
+
+function neighborInfo(model, dpid) {
+  const dp = normDpid(dpid);
+  const switches = new Set();
+  const ports = new Set();
+  model.physical.forEach((p) => {
+    if (p.a.kind === "switch" && p.a.dpid === dp) {
+      ports.add(p.a.port);
+      if (p.b.kind === "switch") switches.add(p.b.dpid);
+    }
+    if (p.b.kind === "switch" && p.b.dpid === dp) {
+      ports.add(p.b.port);
+      if (p.a.kind === "switch") switches.add(p.a.dpid);
+    }
+  });
+  return {
+    ports: [...ports].sort((a, b) => a - b),
+    switches: [...switches].sort((a, b) => Number(a) - Number(b)),
+  };
+}
+
+function renderNodeInfo(rebuild = false) {
+  if (!selectedNodeId || !nodes) return;
+  const n = nodes.get(selectedNodeId);
+  if (!n) { closeNodeInfo(); return; }
+  const panel = $("node-info");
+  if (!panel) return;
+  const isHost = n.group === "host";
+  const st = nodeStats.get(selectedNodeId) || { inRate: 0, outRate: 0, active: 0, flowCount: 0, flows: [] };
+
+  if (rebuild) {
+    $("ni-kind").textContent = isHost ? "主机" : "交换机";
+    $("ni-name").textContent = n.label || selectedNodeId;
+    $("ni-flow-wrap").hidden = !isHost ? false : true;
+
+    const rows = [];
+    if (isHost) {
+      const h = topoModel && topoModel.hosts.find((x) => x.name === selectedNodeId);
+      const meta = hostMetaOf(selectedNodeId);
+      rows.push(["类型", "主机（端点）"]);
+      rows.push(["MAC", `<span id="ni-mac">${escHtml((meta && meta.mac) || (h && h.mac) || "—")}</span>`]);
+      rows.push(["IP", `<span id="ni-ip">${escHtml((meta && meta.ip) || "—")}</span>`]);
+      const sw = h ? `s${h.dpid}` : "—";
+      rows.push(["接入", `<button class="rail-open" id="ni-goto-switch" type="button" title="查看接入交换机">${escHtml(sw)} : ${h ? h.port : "—"}</button>`]);
+      rows.push(["路径角色", `<span id="ni-role">${escHtml(nodePathRole(selectedNodeId))}</span>`]);
+      rows.push(["发出 / 收到", `<span id="ni-rates">—</span>`]);
+      rows.push(["状态", `<span id="ni-state">${n.placeholder ? "占位，等待控制器发现" : "已发现"}</span>`]);
+    } else {
+      const dpid = selectedNodeId.replace(/^s/, "");
+      const nb = topoModel ? neighborInfo(topoModel, dpid) : { ports: [], switches: [] };
+      const hs = (topoModel ? topoModel.hosts : []).filter((h) => normDpid(h.dpid) === dpid);
+      rows.push(["类型", "交换机（转发）"]);
+      rows.push(["DPID", dpid]);
+      rows.push(["端口 / 度", `${nb.ports.length} 个端口 · 度 ${nb.switches.length + hs.length}`]);
+      rows.push(["接入主机", hs.length ? hs.map((h) => h.name).join(", ") : "—"]);
+      rows.push(["相邻交换机", nb.switches.length ? nb.switches.map((d) => "s" + d).join(", ") : "—"]);
+      rows.push(["路径角色", `<span id="ni-role">${escHtml(nodePathRole(selectedNodeId))}</span>`]);
+      rows.push(["流表项", `<span id="ni-flowcount">—</span>`]);
+      rows.push(["发出 / 收到", `<span id="ni-rates">—</span>`]);
+      rows.push(["活跃方向", `<span id="ni-active">—</span>`]);
+    }
+    $("ni-fields").innerHTML = rows
+      .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+
+    const actions = [];
+    if (isHost) {
+      actions.push(`<button type="button" data-act="ping-src" data-host="${escHtml(selectedNodeId)}">设为 Ping 源</button>`);
+      actions.push(`<button type="button" data-act="ping-dst" data-host="${escHtml(selectedNodeId)}">设为 Ping 目的</button>`);
+      actions.push(`<button type="button" data-act="path-src" data-host="${escHtml(selectedNodeId)}">设为路径源</button>`);
+      actions.push(`<button type="button" data-act="path-dst" data-host="${escHtml(selectedNodeId)}">设为路径目的</button>`);
+      const h = topoModel && topoModel.hosts.find((x) => x.name === selectedNodeId);
+      if (h) {
+        actions.push(`<button class="wide" type="button" data-act="goto-switch" data-dpid="${escHtml(normDpid(h.dpid))}">查看接入交换机 s${escHtml(normDpid(h.dpid))}</button>`);
+      }
+    } else {
+      const dpid = selectedNodeId.replace(/^s/, "");
+      actions.push(`<button class="wide" type="button" data-act="filter-flows" data-dpid="${escHtml(dpid)}">在流表中只看这台交换机</button>`);
+    }
+    $("ni-actions").innerHTML = actions.join("");
+    $("ni-actions").querySelectorAll("button[data-act]").forEach((b) => {
+      b.addEventListener("click", () => nodeInfoAction(b.dataset.act, b.dataset));
+    });
+    const go = $("ni-goto-switch");
+    if (go) go.addEventListener("click", () => {
+      const h = topoModel && topoModel.hosts.find((x) => x.name === selectedNodeId);
+      if (h) openNodeInfo(`s${normDpid(h.dpid)}`);
+    });
+  }
+
+  // 动态字段（每轮轮询更新，不重建 DOM，避免按钮/滚动位置抖动）
+  const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  const rateText = (a, b) => `${a > 0 ? fmtRate(a) : "—"} / ${b > 0 ? fmtRate(b) : "—"}`;
+  setText("ni-rates", rateText(st.outRate, st.inRate));
+  setText("ni-role", nodePathRole(selectedNodeId));
+  if (isHost) {
+    const meta = hostMetaOf(selectedNodeId);
+    if (meta && meta.ip) setText("ni-ip", meta.ip);
+    if (meta && meta.mac) setText("ni-mac", meta.mac);
+    setText("ni-state", n.placeholder ? "占位，等待控制器发现" : "已发现");
+  } else {
+    setText("ni-flowcount", `${st.flowCount} 条`);
+    setText("ni-active", `${st.active} 个方向`);
+    $("ni-flownote").textContent = st.flows.length
+      ? `${st.flows.length} 条有流量 / 共 ${st.flowCount} 条`
+      : `共 ${st.flowCount} 条`;
+    const top = st.flows.slice(0, 6);
+    $("ni-flows").innerHTML = top.length
+      ? top.map((r) => {
+          const dst = r.dst ? String(r.dst).replace(/^00:00:00:00:00:/, "…:") : "—";
+          const out = r.actions || "—";
+          return `<div class="ni-flow"><span class="k">→ ${escHtml(dst)}</span>` +
+            `<span>${escHtml(out)}</span><span class="v live">${fmtRate(r.rate)}</span></div>`;
+        }).join("")
+      : `<div class="ni-empty">本轮没有转发的业务流</div>`;
+  }
+}
+
+function openNodeInfo(id) {
+  const n = nodes && nodes.get(id);
+  if (!n) return;
+  selectedNodeId = String(id);
+  if (network) network.selectNodes([selectedNodeId]);
+  renderNodeInfo(true);
+  $("node-info").hidden = false;
+  if (n.group === "host" && Date.now() - hostMetaAt > 30000) refreshHostMeta(topoModel);
+}
+
+function closeNodeInfo() {
+  selectedNodeId = null;
+  const panel = $("node-info");
+  if (panel) panel.hidden = true;
+  if (network && network.unselectAll) network.unselectAll();
+}
+
+function refreshNodeInfo() {
+  if (!selectedNodeId) return;
+  renderNodeInfo(false);
+}
+
+function nodeInfoAction(act, data) {
+  if (act === "filter-flows") {
+    const dpid = String(data.dpid || "");
+    flowDpidFilter = dpid;
+    const sel = $("flow-dpid");
+    if (sel) {
+      if (![...sel.options].some((o) => o.value === dpid)) sel.add(new Option("s" + dpid, dpid));
+      sel.value = dpid;
+    }
+    renderFlowTable(lastFlowRows);
+    openDetail("flows");
+    return;
+  }
+  if (act === "goto-switch") {
+    openNodeInfo(`s${data.dpid}`);
+    return;
+  }
+  const host = data.host;
+  if (!host) return;
+  const target = act === "ping-src" ? "ping-src"
+    : act === "ping-dst" ? "ping-dst"
+    : act === "path-src" ? "path-src" : "path-dst";
+  const sel = $(target);
+  if (!sel) return;
+  if (![...sel.options].some((o) => o.value === host)) {
+    setOpStatus("ping-status", `主机列表里没有 ${host}`, "warn");
+    return;
+  }
+  sel.value = host;
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+  const isPing = target.startsWith("ping");
+  const label = isPing ? "Ping" : "路径";
+  const side = target.endsWith("src") ? "源" : "目的";
+  setOpStatus(isPing ? "ping-status" : "path-status", `已把 ${host} 设为 ${label} ${side}`, "ok");
+}
+
+$("ni-close").addEventListener("click", closeNodeInfo);
+
+// 返回 true 表示这一轮真的跑了（成功或失败都算），false 表示因为上一轮还没
+// 回来被跳过。schedulePoll 用这个返回值决定下一拍：被跳过时很快重试，
+// 否则会把 kickPoll 的「补一轮」吞掉，任务结束后的高亮要多挂 2 秒。
+async function poll() {
+  if (inFlight) return false;         // 上一轮还没回来就跳过，避免请求堆积
+  inFlight = true;
+  const pollStartedAt = Date.now();   // tick 上显示整轮耗时（含拓扑与流表请求）
+  try {
+    // 1) 拓扑是唯一的结构来源：交换机、链路、主机都从这里来
+    let model;
+    let topoStale = false;
+    try {
+      const { raw, source } = await fetchTopology();
+      topoSource = source;
+      noteTopoSource(source);
+      model = buildTopologyModel(raw, source);
+      topoErrorLogged = false;
+    } catch (err) {
+      topoStale = true;
+      // 有上一份拓扑就沿用，别让一次瞬时失败把图清空
+      if (!topoErrorLogged) {
+        log(`获取拓扑失败：${err.message}`, "err");
+        topoErrorLogged = true;
+      }
+      if (!topoModel) {
+        setConn("bad", "拓扑不可用");
+        $("sw-count").textContent = "0 / 0";
+        $("flow-count").textContent = "0";
+        $("active-count").textContent = "0";
+        $("flows-body").innerHTML = `<tr><td colspan="3" class="empty">等待 /topology 数据</td></tr>`;
+        setFlowEmpty("等待 /topology 数据");
+        $("last-update").textContent = fmtTime(new Date());
+        return true;
+      }
+      model = topoModel;
+      setConn("bad", "拓扑读取失败 · 沿用上次");
+    }
+
+    // 主机来源只提示一次
+    if (model.hostSource === "topology") {
+      if (Object.keys(portMap).length && !portMapIgnoredLogged) {
+        portMapIgnoredLogged = true;
+        log("已忽略输入框的主机覆盖：/topology 提供了真实主机挂载", "ok");
+      }
+      hostFallbackLogged = false;
+    } else if (!hostFallbackLogged) {
+      hostFallbackLogged = true;
+      log(
+        model.hostSource === "portmap"
+          ? "主机尚未被发现，使用输入框覆盖作为临时挂载"
+          : model.hostSource === "fallback"
+            ? "主机尚未被发现，使用四角占位；在 Mininet 里 pingall 后会自动替换"
+            : "主机尚未被发现；当前不是基准网格，不做四角占位，等待 /topology 返回真实主机",
+        "warn"
+      );
+    }
+
+    // 主机下拉框跟着拓扑走。名字没变就不动，避免轮询打断用户的选择。
+    syncHostSelects(model);
+
+    if (model.floodReady !== lastFloodState) {
+      lastFloodState = model.floodReady;
+      log(
+        model.floodReady ? "控制器报告拓扑已稳定，可以开始打流量" : "控制器仍在发现拓扑…",
+        model.floodReady ? "ok" : "warn"
+      );
+    }
+
+    if (model.switches.length === 0) {
+      setConn("idle", "已连接，无交换机");
+      syncTopology(model);
+      activeEdges.clear();
+      dashPhase.clear();
+      $("sw-count").textContent = "0 / 0";
+      $("flow-count").textContent = "0";
+      $("active-count").textContent = "0";
+      $("flows-body").innerHTML = `<tr><td colspan="3" class="empty">没有交换机接入 Ryu</td></tr>`;
+      setFlowEmpty("没有交换机接入 Ryu");
+      $("last-update").textContent = fmtTime(new Date());
+      if (!noSwitchLogged) {
+        noSwitchLogged = true;
+        log("Ryu 已连上，但还没有交换机接入（Mininet 起了吗？）", "warn");
+      }
+      return;
+    }
+    noSwitchLogged = false;
+
+    // 2) 结构变了才重建并重新布局；否则保留用户当前的缩放/平移
+    const changed = syncTopology(model);
+    if (changed && layoutMode === "physics") {
+      log(`检测到 ${model.switches.length} 台交换机 / ${model.hosts.length} 台主机，正在做多节点布局…`, "ok");
+    }
+
+    // 3) 拉取每台交换机的流表（限制在途请求数，见 fetchFlows）
+    const dpids = model.switches;
+    const results = await fetchFlows(dpids);
+    const failed = results.filter((r) => r.err);
+    if (failed.length && Date.now() - lastFlowErrLog > 10000) {
+      lastFlowErrLog = Date.now();
+      log(`${failed.length}/${dpids.length} 台交换机流表拉取失败（${failed[0].err.message}）`, "warn");
+    }
+
+    // 样式重置已并入 paintGraph：它会把本轮完整样式与上一轮比对后批量写入。
+
+    // 有边之后才拿得到 edgeType 原型。首次可能拿不到（vis 还没处理完数据），
+    // 所以失败不锁死，后续轮询继续试，试满 15 次才罢休。
+    if (!dashHookOk && dashTries < 15) {
+      dashTries++;
+      dashReason = installDashHook();
+      dashHookOk = dashReason.indexOf("ok") === 0;
+      if (dashHookOk) log(`虚线流动已接管（${dashReason}）`, "ok");
+      else if (dashTries >= 15) log(`虚线流动不可用：${dashReason}，虚线将静止显示`, "warn");
+    }
+
+    const now = Date.now();
+    // 用两次成功轮询之间的真实间隔，而不是写死的 POLL_MS：
+    // 自适应节奏（2s ↔ 1s）、慢交换机、以及 inFlight 跳过的轮次，
+    // 都会让窗口长度偏离标称值；用标称值会把速率算错。
+    const intervalSec = lastFlowPollAt
+      ? Math.min(10, Math.max(0.2, (now - lastFlowPollAt) / 1000))
+      : POLL_MS / 1000;
+    lastFlowPollAt = now;
+    const nextBytes = new Map();
+    const edgeRate = new Map();       // 有向边 id -> bytes/s
+    const seenKeys = new Set();
+    const flowRows = [];              // 底部流表区的数据
+    let flowCount = 0;
+
+    // 没有 in_port 的业务流按目的 MAC 分组，供 inferHostIngress 推断源主机入向边
+    const flowsByDst = new Map();
+
+    results.forEach(({ dpid, flows }) => {
+      flowCount += flows.length;
+      flows.forEach((f) => {
+        const key = flowKey(dpid, f);
+        seenKeys.add(key);
+        const bytes = Number(f.byte_count || 0);
+        const pkts = Number(f.packet_count || 0);
+        const before = prevBytes.get(key);
+        // before 未定义说明是新流；计数器变小说明重置
+        const delta = before ? Math.max(0, bytes - before.b) : 0;
+        const dPkts = before ? Math.max(0, pkts - before.p) : 0;
+        nextBytes.set(key, { b: bytes, p: pkts });
+
+        const match = getMatch(f);
+        const inRaw = match.in_port;
+        const inPort = inRaw === undefined || inRaw === null || inRaw === "" ? null : Number(inRaw);
+        const hasIn = Number.isInteger(inPort);
+        const outPorts = parseActions(f.actions);
+        const rate = delta / intervalSec;
+
+        // ARP 回包是 42 B 的已知单播，会命中只匹配 eth_dst 的业务流；
+        // PingAll 结束后 ARP 还会持续几秒，把整张图重新点成低速蓝边，
+        // 看起来像「测试结束了流量却没停」。按本窗口平均帧长剔除：
+        // ARP 42 B；最小 UDP（8 B 载荷）50 B、ICMP 98 B、TCP ACK ≥54 B，
+        // 都不会被误伤。流表里仍显示真实速率，只是不参与拓扑高亮。
+        const avgFrame = dPkts > 0 ? delta / dPkts : 0;
+        const isArp = dPkts > 0 && avgFrame < 50;
+        const isActive = !isArp && rate > 0;
+
+        // 方向还原（对任意链路都成立）：
+        //   in_port=P       → 端口 P 的邻居 → 本交换机
+        //   OUTPUT:N        → 本交换机 → 端口 N 的邻居
+        // 交换机间链路两端会命中同一条有向边，所以取 max。
+        if (isActive) {
+          if (hasIn) {
+            const eid = topoModel.inEdge.get(`${dpid}:${inPort}`);
+            if (eid && edges.get(eid)) edgeRate.set(eid, Math.max(edgeRate.get(eid) || 0, rate));
+          }
+          outPorts.forEach((p) => {
+            const eid = topoModel.outEdge.get(`${dpid}:${p}`);
+            if (eid && edges.get(eid)) edgeRate.set(eid, Math.max(edgeRate.get(eid) || 0, rate));
+          });
+        }
+
+        // eth_dst-only 的流（本项目控制器就是这种）从 in_port 拿不到源主机。
+        // 按目的 MAC 记下「哪些交换机上有这条流」以及各自本轮速率。
+        // 流条目有 30s idle_timeout：历史路径的条目会和新路径混在一起，
+        // 所以 inferHostIngress 用完整集合算拓扑距离，只用速率 > 0 的交换机
+        // 当候选（已经停掉的历史路径速率为 0，不会参与竞争）。
+        const dstMac = String(match.dl_dst || match.eth_dst || "").toLowerCase();
+        if (dstMac && !isDiscoveryFlow(match)) {
+          if (!flowsByDst.has(dstMac)) flowsByDst.set(dstMac, new Map());
+          const perDpid = flowsByDst.get(dstMac);
+          let rec = perDpid.get(dpid);
+          if (!rec) { rec = { rate: 0, outs: new Set() }; perDpid.set(dpid, rec); }
+          rec.rate = Math.max(rec.rate, isArp ? 0 : rate);
+          // 这条流本轮确实在转发时，记下它的输出端口；
+          // inferHostIngress 用「活跃有向图」判断谁是源，而不是只靠几何距离。
+          if (isActive) outPorts.forEach((p) => rec.outs.add(p));
+        }
+
+        // 底部流表：Ryu 的 match_to_str 会把 eth_src/eth_dst 映射成 dl_src/dl_dst
+        flowRows.push({
+          dpid,
+          inPort: hasIn ? inPort : null,
+          src: match.dl_src || match.eth_src || null,
+          dst: match.dl_dst || match.eth_dst || null,
+          actions: (f.actions || []).join(" "),
+          bytes: Number(f.byte_count || 0),
+          priority: f.priority,
+          rate,
+          discovery: isDiscoveryFlow(match),
+        });
+      });
+    });
+
+    // 计数器里已经不存在的流（老化删除）从缓存里清掉，防止无限增长
+    prevBytes = new Map([...nextBytes].filter(([k]) => seenKeys.has(k)));
+
+    inferHostIngress(flowsByDst, edgeRate);
+
+    // 单向观察：只保留源→目的路径上的有向边，回程速率即使有增量也丢掉。
+    // 只影响显示（拓扑与链路表），流表仍按原样列出，方便对照。
+    const ow = onewayActive();
+    if (ow) {
+      for (const eid of [...edgeRate.keys()]) {
+        if (!onewayEdges.has(eid)) edgeRate.delete(eid);
+      }
+    }
+    updateOnewayNote();
+
+    // 上色：只要本轮有增量（rate > 0）就算有流量。
+    // 低于 RATE_MIN 的由 rateColor 自行钳到青色，所以「慢」和「没流量」是不同的样子。
+    // 路径高亮与流量在同一次绘制里完成：有流量的路径段显示速率色，没流量的保持琥珀色。
+    const activeCount = paintGraph(edgeRate);
+
+    // 节点详情面板的数据：交换机按流表聚合，主机按两端有向边聚合
+    updateNodeStats(model, edgeRate, flowRows);
+
+    // 面板
+    $("sw-count").textContent = `${model.switches.length} / ${model.hosts.length}`;
+    $("flow-count").textContent = String(flowCount);
+    $("active-count").textContent = String(activeCount);
+    $("last-update").textContent = fmtTime(new Date());
+
+    // 表格：列出全部有向链路（空闲的也列，灰色），活跃的排前面
+    const linkRows = model.directed.map((e) => ({
+      dir: `${e.from} → ${e.to}`,
+      port: e.portText || "—",
+      rate: edgeRate.get(e.id) || 0,
+    }));
+    linkRows.sort((a, b) => b.rate - a.rate || a.dir.localeCompare(b.dir));
+
+    $("flows-body").innerHTML = linkRows.length
+      ? linkRows
+          .map((r) => {
+            const live = r.rate > 0;                // 与图上同一条规则：只有 0 才是空闲
+            const c = live ? rateColor(r.rate) : IDLE_COLOR;
+            const val = r.rate > 0 ? fmtRate(r.rate) : "—";
+            return (
+              `<tr><td class="dir">${r.dir}</td><td class="port">${r.port}</td>` +
+              `<td class="num"><span class="chip" style="background:${c}"></span>` +
+              `<span style="color:${live ? c : "#8d8b84"}">${val}</span></td></tr>`
+            );
+          })
+          .join("")
+      : `<tr><td colspan="3" class="empty">拓扑中没有链路</td></tr>`;
+
+    // 流表数据交给统一渲染：筛选/LLDP 开关变化时不必等下一轮轮询。
+    // LLDP 发现流默认折叠，否则 --observe-links 会给每台交换机装一条，
+    // 高优先级且字节数持续增长，把真正的业务流挤出视野。
+    lastFlowRows = flowRows;
+    renderFlowTable(flowRows);
+
+    if (topoStale) {
+      setConn("bad", "拓扑读取失败 · 沿用上次");
+    } else {
+      setConn(failed.length ? "idle" : "ok",
+        model.floodReady ? "已连接 · 拓扑就绪" : "已连接 · 拓扑发现中");
+    }
+    $("tick").textContent =
+      `每 ${intervalSec.toFixed(1)} 秒轮询` +
+      `${(pingJob || udpJob || pingallJob) ? "（任务中）" : ""} · ` +
+      `本轮 ${Date.now() - pollStartedAt} ms`;
+    return true;
+  } catch (err) {
+    const isNetwork = err.name === "AbortError" || /Failed to fetch|NetworkError|Load failed/i.test(err.message);
+    setConn("bad", "连接失败");
+    log(
+      isNetwork
+        ? `请求 ${apiBase} 失败：无法访问。检查 Ryu 是否启动、API 地址是否正确，以及页面是否通过 serve.py 同源打开`
+        : `轮询出错：${err.message}`,
+      "err"
+    );
+    return true;                      // 本轮跑过了；失败按正常节奏重试
+  } finally {
+    inFlight = false;
+  }
+}
+
+function setFlowEmpty(text) {
+  lastFlowRows = [];
+  $("flow-rows").innerHTML = `<tr><td colspan="7" class="empty">${text}</td></tr>`;
+  $("flow-total").textContent = "0 条";
+  $("entry-flow").textContent = "0 条";
+}
+
+function renderFlowTable(rows) {
+  const sorted = rows.slice().sort((a, b) => b.bytes - a.bytes);
+  let visible = showLldp ? sorted : sorted.filter((r) => !r.discovery);
+  const hiddenLldp = sorted.length - visible.length;
+  if (flowDpidFilter) visible = visible.filter((r) => String(r.dpid) === flowDpidFilter);
+  if (flowActiveOnly) visible = visible.filter((r) => r.rate > 0);
+
+  const shown = visible.slice(0, 200);
+  const active = visible.filter((r) => r.rate > 0).length;
+  const summary = `${visible.length} 条${active ? ` · ${active} 活跃` : ""}`;
+  $("entry-flow").textContent = summary;
+  $("flow-total").textContent =
+    `${visible.length} 条` +
+    (hiddenLldp ? `（已隐藏 ${hiddenLldp} 条 LLDP）` : "") +
+    (visible.length > shown.length ? `（只显示前 ${shown.length}）` : "");
+
+  $("flow-rows").innerHTML = shown.length
+    ? shown
+        .map((r) => {
+          const live = r.rate > 0;
+          const dot = live
+            ? `<span class="chip" style="background:${rateColor(r.rate)}"></span>` : "";
+          return (
+            `<tr class="${live ? "hot" : ""}">` +
+            `<td>${dot}${r.dpid}</td>` +
+            `<td>${r.inPort === null ? "—" : r.inPort}</td>` +
+            `<td>${r.src || "—"}</td>` +
+            `<td>${r.dst || "—"}</td>` +
+            `<td>${r.actions || "—"}</td>` +
+            `<td class="num">${r.bytes.toLocaleString("en-US")}</td>` +
+            `<td class="num">${r.priority === undefined ? "—" : r.priority}</td>` +
+            `</tr>`
+          );
+        })
+        .join("")
+    : `<tr><td colspan="7" class="empty">流表为空</td></tr>`;
+}
+
+/* ------------------------------------------------------------------ *
+ * 虚线滚动动画：只改活跃边的 dashes.offset
+ * ------------------------------------------------------------------ */
+const FRAME_MS = 33;            // ~30fps，够顺滑又不至于把画布烤熟
+let animOn = !REDUCE_MOTION;
+let dashRaf = null;
+let dashLast = 0;
+let dashHookOk = false;         // 是否接管成功
+let dashTries = 0;              // 已尝试次数（失败会重试，不一次性锁死）
+let dashReason = "(尚未尝试)";  // 最近一次结果，供 Console 排查
+
+// 速率越高越急；纯观感，不表示精确倍数
+function dashSpeed(rate) {
+  return DASH_DIR * (6 + Math.min(26, Math.log10(rate + 10) * 9));
+}
+
+function dashLoop(ts) {
+  dashRaf = requestAnimationFrame(dashLoop);
+  if (ts - dashLast < FRAME_MS) return;
+  const dt = Math.min(0.1, (ts - dashLast) / 1000);   // 钳住切回标签页时的大跳
+  dashLast = ts;
+  // 没有活跃边、已暂停、或标签页在后台：不产生任何重绘
+  if (!animOn || paused || document.hidden || activeEdges.size === 0) return;
+  if (!network) return;
+  activeEdges.forEach((rate, eid) => {
+    // 取模保持相位有界；模数正好是虚线周期，视觉上完全连续
+    const off = (dashPhase.get(eid) || 0) + dashSpeed(rate) * dt;
+    dashPhase.set(eid, off % DASH_PERIOD);
+  });
+  network.redraw();   // 相位变了，让 vis 重画一帧
+}
+
+// vis 把 lineDashOffset 写死在 0，没有提供让虚线动起来的接口，
+// 所以这里替换掉 _drawDashedLine，唯一改动是读取我们自己的相位。
+//
+// 关键：绘制方法不在 body.edges 的包装对象上，而在每个边的 .edgeType 原型链上。
+//   body.edges[id]  ← Edge 包装对象（options / from / to / draw）
+//     └ .edgeType  proto#0 → _line
+//                  proto#1 → _bezierCurve
+//                  proto#2 → _drawDashedLine   ← 要打补丁的是这一层
+// 从包装对象开始找会一路走到 Object.prototype 然后失败（这正是之前报
+// "原型链上找不到" 的原因，跟 vis 版本无关）。
+function installDashHook() {
+  try {
+    if (!network || !network.body || !network.body.edges) return "network.body.edges 不可用";
+    const list = Object.values(network.body.edges);
+    if (!list.length) return "body.edges 还是空的";
+
+    const owners = [];
+    list.forEach((e) => {
+      const t = e.edgeType || e;            // 绘制实现在 edgeType 上
+      let owner = Object.getPrototypeOf(t);
+      while (owner && !Object.prototype.hasOwnProperty.call(owner, "_drawDashedLine")) {
+        owner = Object.getPrototypeOf(owner);
+      }
+      // 同一种边共享原型，去重；不同边类型（曲线/直线）各有各的原型，都要打
+      if (owner && owners.indexOf(owner) < 0) owners.push(owner);
+    });
+    if (!owners.length) return "edgeType 原型链上找不到 _drawDashedLine";
+
+    owners.forEach((owner) => {
+      const orig = owner._drawDashedLine;
+      owner._drawDashedLine = function (ctx, opts, viaNode) {
+        if (this.from === this.to) return orig.call(this, ctx, opts, viaNode);  // 自环走原逻辑
+        if (viaNode === undefined && typeof this.getViaNode === "function") viaNode = this.getViaNode();
+        // this 是 edgeType 实例（每条边一个），id 从它或它的 options 上取
+        const id = this.id !== undefined ? this.id : (this.options && this.options.id);
+        ctx.lineCap = "round";
+        ctx.save();
+        ctx.setLineDash(Array.isArray(opts.dashes) ? opts.dashes : dashArray());
+        ctx.lineDashOffset = dashPhase.get(id) || 0;   // ← 与原实现的唯一差异
+        this._bezierCurve(ctx, opts, viaNode);
+        ctx.setLineDash([0]);
+        ctx.lineDashOffset = 0;
+        ctx.restore();
+      };
+    });
+    return "ok:" + owners.length;
+  } catch (e) {
+    return "异常：" + (e && e.message);
+  }
+}
+
+function startDashAnimation() {
+  // node 测试环境没有 requestAnimationFrame，静默跳过
+  if (typeof requestAnimationFrame !== "function" || dashRaf) return;
+  dashRaf = requestAnimationFrame(dashLoop);
+}
+
+/* ------------------------------------------------------------------ *
+ * vis.js 加载：本地优先，CDN 兜底，失败要看得见
+ * ------------------------------------------------------------------ */
+function loadScript(url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    const timer = setTimeout(() => { s.remove(); reject(new Error("加载超时")); }, timeoutMs);
+    s.src = url;
+    s.onload = () => { clearTimeout(timer); resolve(); };
+    s.onerror = () => { clearTimeout(timer); s.remove(); reject(new Error("请求失败")); };
+    document.head.appendChild(s);
+  });
+}
+
+async function ensureVis(timeoutMs = 8000) {
+  if (typeof vis !== "undefined") return "local";   // 同目录的 vis-network.min.js 已生效
+  const cdns = [
+    "https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js",
+    "https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js",
+  ];
+  for (const url of cdns) {
+    try {
+      log(`本地 vis.js 缺失，尝试 CDN：${url.split("/")[2]}`, "warn");
+      await loadScript(url, timeoutMs);
+      if (typeof vis !== "undefined") return url;
+    } catch (err) {
+      log(`  ↳ ${err.message}`, "warn");
+    }
+  }
+  return null;
+}
+
+function fatal(html) {
+  const el = $("fatal");
+  el.innerHTML = `<div>${html}</div>`;
+  el.style.display = "grid";
+}
+
+/* ------------------------------------------------------------------ *
+ * 控制
+ * ------------------------------------------------------------------ */
+let timer = null;
+
+// 用自调度 timeout 而不是 setInterval：轮询间隔要随「有没有任务在跑」变化，
+// 任务开始/结束时调 kickPoll() 立刻切换节奏，不必等旧 interval 走完。
+function schedulePoll(delay) {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(async () => {
+    timer = null;
+    let ran = true;
+    if (!paused) {
+      try { ran = await poll(); } catch (e) { /* poll 自己会显示错误 */ }
+    }
+    // 上一轮还没回来（inFlight）时这一拍等于被吞了，很快重试；
+    // 否则用正常节奏，避免把任务结束时 kickPoll 的「补一轮」拖到 2s 后。
+    schedulePoll(ran === false ? 120 : pollPeriod());
+  }, delay);
+}
+
+// 任务开始/参数变化时立刻切换采样节奏。但要保证距上次成功取流表至少
+// 350ms：否则增量窗口太短，除以 0.2s 的下限会把这一轮的速率算小，
+// 短任务（PingAll 的一对只打 0.8s）可能整对都用这个偏低的颜色显示。
+const MIN_RATE_WINDOW_MS = 350;
+function kickPoll(delay = 120) {
+  const since = lastFlowPollAt ? Date.now() - lastFlowPollAt : Infinity;
+  schedulePoll(Math.max(delay, MIN_RATE_WINDOW_MS - since));
+}
+
+function start() {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  poll();
+  schedulePoll(pollPeriod());
+}
+
+$("apply").addEventListener("click", () => {
+  if (!nodes) return;                 // vis.js 没起来，重连也没意义
+  apiBase = $("api").value.trim().replace(/\/+$/, "");
+  portMap = parsePortMap($("portmap").value);
+  prevBytes = new Map();
+  lastFlowPollAt = 0;
+  topoModel = null;
+  topoSig = "";
+  topoSource = "";
+  topoSourceLogged = "";
+  topoErrorLogged = false;
+  hostFallbackLogged = false;
+  portMapIgnoredLogged = false;
+  noSwitchLogged = false;
+  lastFloodState = null;
+  layoutMode = "none";
+  dashPhase.clear();
+  activeEdges.clear();
+  nodes.clear();
+  edges.clear();
+  network.setOptions({ physics: false });
+  if (pingJob) stopPing("重新连接");
+  resetPath("已重新连接，请重新计算");
+  hostSig = "";
+  hostCount = 0;
+  log(`切换到 API：${apiBase}`, "ok");
+  log(`主机覆盖（仅调试，/topology 有数据时忽略）：${portMapSummary()}`);
+  start();
+  if (settingsDialog.open) settingsDialog.close();
+});
+
+$("pause").addEventListener("click", (e) => {
+  paused = !paused;
+  e.target.textContent = paused ? "继续" : "暂停";
+  log(paused ? "已暂停轮询" : "已恢复轮询", "warn");
+  if (!paused) {
+    // 暂停期间累计的增量没有意义（窗口长度对不上），恢复后重新建立基线
+    prevBytes = new Map();
+    lastFlowPollAt = 0;
+    kickPoll(0);
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * 底部详情抽屉：总览留在主工作台，细节按需在下方展开
+ * ------------------------------------------------------------------ */
+const detail = $("detail");
+const VIEW_TITLES = {
+  ping: "Ping 测试",
+  paths: "路径控制",
+  flows: "流表",
+  events: "事件",
+  cmd: "后端命令台",
+};
+let detailReturnFocus = null;
+
+function showDetailView(view, { updateHash = true } = {}) {
+  if (!VIEW_TITLES[view]) view = "ping";
+  detail.querySelectorAll(".detail-view").forEach((s) => {
+    s.hidden = s.dataset.view !== view;
+  });
+  detail.querySelectorAll(".detail-tabs button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.view === view);
+  });
+  document.querySelectorAll(".entry[data-view]").forEach((b) => {
+    b.classList.toggle("on", b.dataset.view === view);
+  });
+  $("detail-title").textContent = VIEW_TITLES[view];
+  if (updateHash) history.replaceState(null, "", "#" + view);
+}
+
+function openDetail(view = "ping") {
+  if (detail.hidden) detailReturnFocus = document.activeElement;
+  detail.hidden = false;
+  showDetailView(view);
+  scheduleNetworkResize();
+}
+
+function closeDetail() {
+  if (detail.hidden) return;
+  detail.hidden = true;
+  document.querySelectorAll(".entry[data-view]").forEach((b) => b.classList.remove("on"));
+  history.replaceState(null, "", location.pathname + location.search);
+  scheduleNetworkResize();
+  if (detailReturnFocus && detailReturnFocus.focus) detailReturnFocus.focus();
+}
+
+document.querySelectorAll(".entry[data-view]").forEach((btn) => {
+  btn.addEventListener("click", () => openDetail(btn.dataset.view));
+});
+detail.querySelectorAll(".detail-tabs button").forEach((btn) => {
+  btn.addEventListener("click", () => showDetailView(btn.dataset.view));
+});
+$("detail-close").addEventListener("click", closeDetail);
+$("events-open").addEventListener("click", () => openDetail("events"));
+$("cmd-open").addEventListener("click", () => openDetail("cmd"));
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  // 原生 dialog 打开时 Esc 归它，不要把抽屉/节点面板一起关掉
+  if (cleanDialog.open || settingsDialog.open) return;
+  // 先收节点详情，再收抽屉；两下 Esc 各关一层
+  if (selectedNodeId) { closeNodeInfo(); return; }
+  if (!detail.hidden) closeDetail();
+});
+
+/* 抽屉与右栏的分隔条：可拖动，也支持方向键；高度记在 localStorage */
+const DETAIL_H_KEY = "sdnviz.detailH";
+const RATES_H_KEY = "sdnviz.ratesH";
+
+function clampNum(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+function stretchNetwork() {
+  if (!network) return;
+  if (typeof network.setSize === "function") network.setSize("100%", "100%");
+  network.redraw();
+}
+let resizeRaf = null;
+function scheduleNetworkResize() {
+  if (resizeRaf || typeof requestAnimationFrame !== "function") return;
+  resizeRaf = requestAnimationFrame(() => {
+    resizeRaf = null;
+    stretchNetwork();
+  });
+}
+
+function applyDetailHeight(h) {
+  const max = Math.max(160, window.innerHeight * 0.78);
+  detail.style.setProperty("--detail-h", clampNum(Math.round(h), 130, max) + "px");
+}
+function applyRatesHeight(h) {
+  const aside = document.querySelector("aside");
+  if (!aside) return;
+  // 给计数器、色阶和事件区留出空间，避免把事件区压没
+  const max = Math.max(70, aside.clientHeight - 340);
+  aside.style.setProperty("--rates-h", clampNum(Math.round(h), 70, max) + "px");
+}
+
+function initResizer(el, { getHeight, setHeight, storageKey, onEnd, invert = false }) {
+  if (!el) return;
+  let startY = 0;
+  let startH = 0;
+  let dragging = false;
+  // 右栏分隔条在「速率区下方」，往下拖是加高；抽屉分隔条在抽屉顶部，
+  // 往上拖才是加高，所以位移方向要反过来。
+  const sign = invert ? -1 : 1;
+
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    dragging = true;
+    startY = e.clientY;
+    startH = getHeight();
+    try {
+      if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+    } catch (err) { /* 合成事件没有活动指针 */ }
+    e.preventDefault();
+    el.classList.add("dragging");
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    setHeight(startH + sign * (e.clientY - startY));
+  });
+  const finish = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    if (el.releasePointerCapture && e && e.pointerId !== undefined) {
+      try { el.releasePointerCapture(e.pointerId); } catch (err) { /* 指针已释放 */ }
+    }
+    el.classList.remove("dragging");
+    if (storageKey) {
+      try { localStorage.setItem(storageKey, String(Math.round(getHeight()))); } catch (err) { /* 隐私模式 */ }
+    }
+    if (onEnd) onEnd();
+  };
+  el.addEventListener("pointerup", finish);
+  el.addEventListener("pointercancel", finish);
+  el.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    setHeight(getHeight() + sign * (e.key === "ArrowDown" ? 22 : -22));
+    if (storageKey) {
+      try { localStorage.setItem(storageKey, String(Math.round(getHeight()))); } catch (err) { /* 隐私模式 */ }
+    }
+    if (onEnd) onEnd();
+  });
+}
+
+initResizer($("detail-resizer"), {
+  getHeight: () => (detail.hidden ? 330 : detail.getBoundingClientRect().height),
+  setHeight: (h) => { applyDetailHeight(h); scheduleNetworkResize(); },
+  storageKey: DETAIL_H_KEY,
+  onEnd: scheduleNetworkResize,
+  invert: true,   // 抽屉贴底，向上拖才是加高
+});
+initResizer($("rail-resizer"), {
+  getHeight: () => $("rates-section").getBoundingClientRect().height,
+  setHeight: applyRatesHeight,
+  storageKey: RATES_H_KEY,
+});
+
+try {
+  const savedDetail = Number(localStorage.getItem(DETAIL_H_KEY));
+  if (savedDetail > 0) applyDetailHeight(savedDetail);
+  const savedRates = Number(localStorage.getItem(RATES_H_KEY));
+  if (savedRates > 0) applyRatesHeight(savedRates);
+} catch (err) { /* localStorage 不可用时用默认高度 */ }
+window.addEventListener("resize", () => {
+  if (detail.hidden) return;
+  scheduleNetworkResize();
+  try {
+    const saved = Number(localStorage.getItem(DETAIL_H_KEY));
+    if (saved > 0) applyDetailHeight(saved);
+    const savedRates = Number(localStorage.getItem(RATES_H_KEY));
+    if (savedRates > 0) applyRatesHeight(savedRates);
+  } catch (err) { /* 忽略 */ }
+});
+
+$("anim").addEventListener("change", (e) => {
+  animOn = e.target.checked;
+  log(animOn ? "流动动画：开" : "流动动画：关", "warn");
+});
+
+$("show-lldp").addEventListener("change", (e) => {
+  showLldp = e.target.checked;
+  renderFlowTable(lastFlowRows);
+  log(showLldp ? "流表：显示 LLDP 发现流" : "流表：折叠 LLDP 发现流", "warn");
+});
+$("flow-active").addEventListener("change", (e) => {
+  flowActiveOnly = e.target.checked;
+  renderFlowTable(lastFlowRows);
+});
+$("flow-dpid").addEventListener("change", (e) => {
+  flowDpidFilter = e.target.value;
+  renderFlowTable(lastFlowRows);
+});
+
+/* 设置弹层 */
+const settingsDialog = $("settings-dialog");
+$("settings-open").addEventListener("click", () => settingsDialog.showModal());
+$("settings-close").addEventListener("click", () => settingsDialog.close());
+settingsDialog.addEventListener("click", (e) => {
+  if (e.target === settingsDialog) settingsDialog.close();
+});
+
+/* ------------------------------------------------------------------ *
+ * 控制台：Ping / 路径 / 清理
+ * ------------------------------------------------------------------ */
+const FLOW_COOKIE = 0x0000D20D;      // topo_discovery.py 的业务流 cookie
+const COOKIE_MASK = 0xFFFFFFFF;
+const PATH_TIMEOUT = 30000;          // 最长简单路径在 200 节点时可能很慢
+const CLEAN_TIMEOUT = 6000;
+
+const postJSON = (path, body, timeout = FETCH_TIMEOUT) =>
+  requestJSON(path, { method: "POST", body, timeout });
+const deleteJSON = (path, timeout = FETCH_TIMEOUT) =>
+  requestJSON(path, { method: "DELETE", timeout });
+
+let hostCount = 0;
+let hostSig = "";
+let pingJob = null;
+let pingBusy = false;
+let pingPollBusy = false;
+let pathReady = false;
+let lastPath = null;
+let cleanBusy = false;
+
+const STATUS_ENTRY = {
+  "ping-status": "entry-ping",
+  "path-status": "entry-path",
+  "clean-status": "entry-clean",
+};
+
+function setOpStatus(id, text, cls) {
+  const el = $(id);
+  // clean-status 只在入口按钮里呈现，没有独立节点。
+  // 不重写 className：#ping-status 用的是 .pb-state，path-status 用的是 .opstatus。
+  if (el) {
+    el.classList.remove("ok", "warn", "err");
+    if (cls) el.classList.add(cls);
+    el.textContent = text;
+    el.title = text;
+  }
+
+  // 总览页的入口按钮同步显示最新状态，不打开工作台也能看见
+  const entry = $(STATUS_ENTRY[id]);
+  if (entry) {
+    entry.textContent = text;
+    const btn = entry.closest(".entry");
+    if (btn) {
+      btn.classList.remove("ok", "warn", "err");
+      if (cls) btn.classList.add(cls);
+    }
+  }
+}
+
+function agentHint(err) {
+  if (err.status === 404 || err.status === 501 || err.status === 502) {
+    return "等待 Mininet 控制接口就绪（serve.py 已启动，mininet_agent.py 呢？）";
+  }
+  return err.message;
+}
+
+function pathHint(err) {
+  if (err.status === 404 || err.status === 405 || err.status === 501) {
+    return "Ryu 上没有路径接口：确认已加载 topo_discovery.py（带 --observe-links）";
+  }
+  if (err.status === 502) return "连不上 Ryu：控制器起来了吗？";
+  if (err.status === 504) return "控制器仍在计算（最长简单路径可能很慢），稍后重试";
+  return err.message;
+}
+
+function pingPair() {
+  return { src: $("ping-src").value, dst: $("ping-dst").value };
+}
+
+function checkPair(src, dst, statusId) {
+  if (!src || !dst) {
+    setOpStatus(statusId, "等待控制器发现主机", "warn");
+    return false;
+  }
+  if (src === dst) {
+    setOpStatus(statusId, "源和目的不能是同一台主机", "warn");
+    return false;
+  }
+  return true;
+}
+
+// 高级参数：载荷字节数 / 包数 / 间隔秒。输入框失焦或回车时也会走到这里。
+function numParam(id, lo, hi, fallback) {
+  const raw = Number($(id).value);
+  const v = Number.isFinite(raw) ? raw : fallback;
+  return clampNum(v, lo, hi);
+}
+
+/* 载荷单位：输入框里的数字按所选单位解释，换算成字节后再发给代理
+ * （代理和 ping -s 都只认字节）。上限 65000 B ≈ 63.477 KB。 */
+const SIZE_UNIT_FACTOR = { B: 1, KB: 1024 };
+const SIZE_MIN_B = 8;
+const SIZE_MAX_B = 65000;
+function sizeUnit() {
+  const v = $("ping-size-unit") ? $("ping-size-unit").value : "B";
+  return SIZE_UNIT_FACTOR[v] ? v : "B";
+}
+function sizeBytes() {
+  const raw = Number($("ping-size").value);
+  const v = Number.isFinite(raw) && raw > 0 ? raw : 56 / SIZE_UNIT_FACTOR[sizeUnit()];
+  return Math.round(clampNum(v * SIZE_UNIT_FACTOR[sizeUnit()], SIZE_MIN_B, SIZE_MAX_B));
+}
+/* 输入框的 min/max/step 要跟着单位走：B 下 8–65000，KB 下 0.008–63.477。
+ * 同时把 data-prev 对齐——浏览器刷新时可能把 <select> 恢复成 KB，
+ * 而 HTML 里写死的 data-prev 还是 B，换算就会用错基准。 */
+function applySizeUnitBounds(unit) {
+  const f = SIZE_UNIT_FACTOR[unit] || 1;
+  const el = $("ping-size");
+  const round3 = (n) => String(Math.round(n * 1000) / 1000);
+  el.min = f === 1 ? String(SIZE_MIN_B) : round3(SIZE_MIN_B / f);
+  el.max = f === 1 ? String(SIZE_MAX_B) : round3(SIZE_MAX_B / f);
+  el.step = f === 1 ? "1" : "0.001";
+  $("ping-size-unit").dataset.prev = unit;
+}
+/* 输入框旁边实时显示「实际会发多少字节」。超限时变成警告色并写明上限，
+ * 避免输入的数字被静默改掉却不知道为什么。 */
+function updateSizeHint(requestedBytes) {
+  const el = $("size-bytes");
+  if (!el) return;
+  const raw = Number($("ping-size").value);
+  if (!Number.isFinite(raw) || raw <= 0) {
+    el.textContent = "";
+    el.classList.remove("warn");
+    return;
+  }
+  // requestedBytes：钳位前的请求量。钳位后输入框已变成上限值，
+  // 用原值才能继续提示「你要的超过了上限」。
+  const requested = requestedBytes != null ? requestedBytes : raw * SIZE_UNIT_FACTOR[sizeUnit()];
+  const over = requested > SIZE_MAX_B;
+  const under = requested < SIZE_MIN_B;
+  const eff = over ? SIZE_MAX_B : under ? SIZE_MIN_B : Math.round(raw * SIZE_UNIT_FACTOR[sizeUnit()]);
+  el.textContent = `= ${eff} B${over ? " · 超上限" : under ? " · 低于下限" : ""}`;
+  el.classList.toggle("warn", over || under);
+}
+
+function pingParams() {
+  return {
+    size: sizeBytes(),
+    count: Math.round(numParam("ping-count", 1, 100, 4)),
+    interval: numParam("ping-interval", 0.2, 10, 0.2),
+  };
+}
+
+// UDP 按「时长」而不是「包数」来配置：4 个包 × 0.2s 只有 0.8s，拓扑上刚亮就没了。
+// 包数由时长 / 间隔算出（代理侧最多 10000 个包）。
+function udpPlan(p) {
+  const duration = numParam("udp-duration", 1, 60, 10);
+  const interval = Math.min(p.interval, 1);
+  const count = Math.round(clampNum(duration / interval, 1, 10000));
+  return { duration, interval, count };
+}
+
+// PingAll 按「时长」配置：终端 pingall 一次只跑一对，拓扑上是逐条亮，而且
+// 4 包 × 0.2s 只有 0.8s，全跑完也就几秒。这里让代理用多线程并发跑多对，
+// 并在时长内循环跑完整轮，效果接近「整张图一起亮一会」。
+function pingallPlan() {
+  const duration = numParam("pingall-duration", 1, 60, 10);
+  return { duration, parallel: 4 };
+}
+
+function paramsText(p) {
+  return `${p.count} 包 × ${p.size} B · 间隔 ${p.interval}s`;
+}
+
+/* ---------- 单向观察 ----------
+ * 纯前端展示过滤：路径用 /paths/compute 的 BFS 结果（与 ping 实际转发路径一致），
+ * 把路径拆成有向边 id，只保留这些边上的速率。回程流量即使真实存在也不画。
+ * 真正的单向测试用 UDP（没有回包）。
+ */
+let onewayEdges = null;      // Set<有向边 id>
+let onewayInfo = null;       // { src, dst, nodes, sig }
+let onewayBusy = false;
+
+function onewayWanted() { return $("oneway").checked; }
+
+function onewayActive() {
+  if (!onewayWanted() || !onewayEdges || !onewayInfo || !topoModel) return null;
+  const { src, dst } = pingPair();
+  if (onewayInfo.src !== src || onewayInfo.dst !== dst) return null;
+  if (onewayInfo.sig !== topoModel.signature) return null;
+  return onewayInfo;
+}
+
+function updateOnewayNote() {
+  const active = onewayActive();
+  const note = $("oneway-note");
+  if (active) {
+    note.textContent = `单向 ${active.src} → ${active.dst}`;
+    note.style.color = "var(--amber)";
+  } else if (onewayWanted()) {
+    note.textContent = "单向过滤未就绪";
+    note.style.color = "";
+  } else {
+    note.textContent = "本轮增量";
+    note.style.color = "";
+  }
+}
+
+function clearOnewayPath() {
+  onewayEdges = null;
+  onewayInfo = null;
+  updateOnewayNote();
+}
+
+async function ensureOnewayPath(src, dst) {
+  if (!onewayWanted()) return true;
+  if (onewayBusy) return false;
+  if (!topoModel) return false;
+  const cached = onewayActive();
+  if (cached && cached.src === src && cached.dst === dst) return true;
+
+  onewayBusy = true;
+  setOpStatus("ping-status", `单向观察：正在计算 ${src} → ${dst} 的路径…`);
+  try {
+    const r = await postJSON("/paths/compute", { src, dst, mode: "bfs" }, PATH_TIMEOUT);
+    const nodes = pathHops(r);
+    const allowed = new Set();
+    for (let i = 0; i + 1 < nodes.length; i++) {
+      const a = nodes[i], b = nodes[i + 1];
+      topoModel.directed.forEach((e) => {
+        if (e.from === a && e.to === b) allowed.add(e.id);
+      });
+    }
+    if (!allowed.size) throw new Error("路径与当前拓扑对不上（拓扑可能刚更新）");
+    onewayEdges = allowed;
+    onewayInfo = { src, dst, nodes, sig: topoModel.signature };
+    updateOnewayNote();
+    log(
+      `单向观察：只显示 ${src} → ${dst}（${nodes.join(" → ")}）；回程流量即使存在也被过滤`,
+      "ok"
+    );
+    // 上一轮 activeEdges 是过滤前算的，尽快重跑一轮把回程从图上撤掉
+    setTimeout(() => { if (!paused) poll(); }, 250);
+    return true;
+  } catch (err) {
+    clearOnewayPath();
+    const msg = pathHint(err);
+    log(`单向观察未启用：${msg}`, "warn");
+    setOpStatus("ping-status", `单向观察未启用：${msg}`, "warn");
+    return false;
+  } finally {
+    onewayBusy = false;
+  }
+}
+
+function onewayHint() {
+  return onewayActive() ? " · 单向流量已触发（回程可能被阻断）" : "";
+}
+
+$("oneway").addEventListener("change", async (e) => {
+  if (!e.target.checked) {
+    clearOnewayPath();
+    log("单向观察：关，恢复显示双向流量", "warn");
+    setOpStatus("ping-status", "就绪：选择源和目的");
+    setTimeout(() => { if (!paused) poll(); }, 250);
+    return;
+  }
+  const { src, dst } = pingPair();
+  if (!checkPair(src, dst, "ping-status")) return;
+  const ok = await ensureOnewayPath(src, dst);
+  if (ok) {
+    setOpStatus("ping-status", `单向观察就绪：只显示 ${src} → ${dst}${onewayHint()}`, "ok");
+  }
+});
+
+/* 高级参数折叠 */
+$("ping-more").addEventListener("click", () => {
+  const adv = $("ping-adv");
+  adv.hidden = !adv.hidden;
+  const open = !adv.hidden;
+  $("ping-more").setAttribute("aria-expanded", open ? "true" : "false");
+  $("ping-more").textContent = open ? "参数 ▴" : "参数 ▾";
+});
+
+/* 参数修改后让正在跑的任务按新参数重启。
+ * 持续 ping / UDP 都是启动时把 size/interval 固定进子进程的，只改输入框而不重启，
+ * 流量和颜色当然不会变。用 change（失焦/回车）而不是 input，避免输入 2015 的
+ * 过程中每敲一位就重启一次。 */
+const PING_PARAM_SPECS = {
+  "ping-size": [8, 65000, 56],
+  "ping-count": [1, 100, 4],
+  "ping-interval": [0.2, 10, 0.2],
+  "udp-duration": [1, 60, 10],
+  "pingall-duration": [1, 60, 10],
+};
+function normalizeParam(id) {
+  if (id === "ping-size") {
+    const unit = sizeUnit();
+    const f = SIZE_UNIT_FACTOR[unit];
+    const lo = SIZE_MIN_B / f;
+    const hi = SIZE_MAX_B / f;
+    const raw = Number($(id).value);
+    const n = Number.isFinite(raw) && raw > 0 ? raw : 56 / f;
+    /* 单位是 KB、但输入的是字节量级（典型：想填 2000 B，单位却停在 KB）。
+       直接按 B 解释并自动切回 B；否则会被静默钳到 63.477，看起来像「自己跳了」。
+       63.477–999 之间仍当作 KB 超限处理（夹到上限），因为那更可能是真的想填大包。 */
+    if (unit === "KB" && n >= 1000) {
+      $("ping-size-unit").value = "B";
+      applySizeUnitBounds("B");
+      $(id).value = String(Math.round(clampNum(n, SIZE_MIN_B, SIZE_MAX_B)));
+      updateSizeHint(n); // 这个数字已按字节解释
+      return;
+    }
+    const v = clampNum(n, lo, hi);
+    $(id).value = f === 1 ? String(Math.round(v)) : String(Math.round(v * 1000) / 1000);
+    updateSizeHint(n * f);
+    return;
+  }
+  const [lo, hi, fallback] = PING_PARAM_SPECS[id];
+  const v = numParam(id, lo, hi, fallback);
+  $(id).value = String(id === "ping-interval" ? v : Math.round(v));
+}
+let paramRestartTimer = null;
+/* 只重启「改动发生时正在跑」的那个任务。若用户在 350ms 去抖窗口里恰好又点了
+   启动按钮，新任务已经带着新参数跑起来了，不能拿旧任务的判断去停它。 */
+const PARAM_AFFECTS = {
+  "ping-size": ["ping", "udp"],
+  "ping-interval": ["ping", "udp"],
+  "ping-count": [],        // 只有启动新任务时才读包数
+  "udp-duration": ["udp"], // 改 UDP 时长不该打断正在跑的持续 Ping
+  "pingall-duration": [],  // 同理：下一轮 PingAll 才读时长
+};
+async function applyRunningParamChange(id, targets) {
+  if (!targets) return;
+  const affects = PARAM_AFFECTS[id] || [];
+  if (pingJob && pingJob === targets.ping && affects.includes("ping")) {
+    const p = pingParams();
+    log(`参数已更新：持续 Ping 按新参数重启（${p.size} B，间隔 ${p.interval}s）`, "warn");
+    await stopPing("参数更新");
+    await startContinuousPing();
+  } else if (udpJob && udpJob === targets.udp && affects.includes("udp")) {
+    const p = pingParams();
+    const plan = udpPlan(p);
+    log(`参数已更新：UDP 单向按新参数重启（${p.size} B，约 ${plan.duration}s）`, "warn");
+    await stopUdp("参数更新");
+    await startUdp();
+  } else if (pingallJob && pingallJob === targets.pingall && affects.length) {
+    log("PingAll 正在运行：新参数会在下一次启动时生效", "warn");
+  }
+}
+Object.keys(PING_PARAM_SPECS).forEach((id) => {
+  $(id).addEventListener("change", () => {
+    normalizeParam(id);
+    clearTimeout(paramRestartTimer);
+    const targets = { ping: pingJob, udp: udpJob, pingall: pingallJob };
+    paramRestartTimer = setTimeout(() => applyRunningParamChange(id, targets), 350);
+  });
+});
+
+/* 切换单位时把当前数字换算过去（2048 B → 2 KB），再走一遍「载荷变化」，
+ * 运行中的持续 Ping / UDP 会按新参数重启。 */
+$("ping-size-unit").addEventListener("change", () => {
+  const prev = $("ping-size-unit").dataset.prev || "B";
+  const cur = sizeUnit();
+  const raw = Number($("ping-size").value);
+  const bytes = Math.round(clampNum(
+    (Number.isFinite(raw) && raw > 0 ? raw : 56) * SIZE_UNIT_FACTOR[prev], SIZE_MIN_B, SIZE_MAX_B));
+  const f = SIZE_UNIT_FACTOR[cur];
+  $("ping-size").value = f === 1
+    ? String(Math.round(bytes))
+    : String(Math.round(bytes / f * 1000) / 1000);
+  applySizeUnitBounds(cur);
+  $("ping-size").dispatchEvent(new Event("change", { bubbles: true }));
+});
+
+// 刷新后浏览器可能恢复单位选择，先把边界和换算基准对齐，再挂实时提示。
+applySizeUnitBounds(sizeUnit());
+updateSizeHint();
+$("ping-size").addEventListener("input", () => updateSizeHint());
+
+function resetPingButton() {
+  const b = $("ping-cont");
+  b.textContent = "持续 Ping";
+  b.classList.remove("danger");
+  b.disabled = pingBusy || hostCount < 2;
+}
+
+function renderPingStats(snap) {
+  const rtt = (v) => v == null ? "—" : `${Number(v).toFixed(2)} ms`;
+  $("ping-sent").textContent = snap.sent == null ? "—" : String(snap.sent);
+  $("ping-received").textContent = snap.received == null ? "—" : String(snap.received);
+  $("ping-loss").textContent = snap.loss == null ? "—" : `${Number(snap.loss).toFixed(0)}%`;
+  $("ping-avg").textContent = rtt(snap.rtt_avg_ms);
+  $("ping-min").textContent = rtt(snap.rtt_min_ms);
+  $("ping-max").textContent = rtt(snap.rtt_max_ms);
+  $("ping-output").textContent = snap.output || snap.last_line || "—";
+}
+
+function resetPingStats() {
+  ["ping-sent", "ping-received", "ping-loss", "ping-avg", "ping-min", "ping-max"]
+    .forEach((id) => { $(id).textContent = "—"; });
+  $("ping-output").textContent = "正在执行…";
+}
+
+function reportPing(job, snap, prefix) {
+  const sent = Number(snap.sent) || 0;
+  const received = Number(snap.received) || 0;
+  const loss = snap.loss == null ? "—" : `${Number(snap.loss).toFixed(0)}%`;
+  const rtt = snap.rtt_avg_ms == null ? "" : ` · avg ${Number(snap.rtt_avg_ms).toFixed(2)} ms`;
+  const params = [];
+  if (job.count && job.size) params.push(`${job.count} 包 × ${job.size} B`);
+  else if (job.count) params.push(`${job.count} 包`);
+  else if (job.size) params.push(`${job.size} B`);
+  if (job.interval) params.push(`间隔 ${job.interval}s`);
+  const ptext = params.length ? ` · ${params.join(" · ")}` : "";
+  const hint = onewayHint();
+  const text = `${job.src} → ${job.dst} · 收 ${received}/${sent} · 丢 ${loss}${rtt}${ptext}${hint}`;
+  renderPingStats(snap);
+  setOpStatus("ping-status", text, received ? "ok" : "warn");
+  log(`${prefix} ${text}`, received ? "ok" : "warn");
+  // 单向模式下 ping 不通不是错误：回程被流表阻断完全可能
+  if (hint && !received && sent) {
+    log("单向模式：回程无回应属预期，可改用「UDP 单向」验证正向转发", "warn");
+  }
+}
+
+function finishPingJob(snap, reason) {
+  if (!pingJob) return;
+  const job = pingJob;
+  clearInterval(job.timer);
+  pingJob = null;
+  resetPingButton();
+  // 任务结束后立刻补一轮：否则要等 2s 的空闲轮询，最后一段高亮会挂在图上
+  settleFast();
+  if (snap) {
+    reportPing(job, snap, `持续 Ping ${reason}：`);
+  } else {
+    setOpStatus("ping-status", `持续 Ping 已中断：${reason}`, "warn");
+    log(`持续 Ping ${job.src} → ${job.dst} 中断：${reason}`, "warn");
+  }
+}
+
+async function pollPingJob() {
+  if (!pingJob || pingPollBusy) return;
+  pingPollBusy = true;
+  const job = pingJob;
+  try {
+    const r = await agentGet(`/api/ping/${encodeURIComponent(job.id)}`, 2500);
+    if (pingJob !== job) return;
+    if (r.running) {
+      const sent = Number(r.sent) || 0;
+      const received = Number(r.received) || 0;
+      const loss = r.loss == null ? "—" : `${Number(r.loss).toFixed(0)}%`;
+      const rtt = r.rtt_avg_ms == null ? "" : ` · avg ${Number(r.rtt_avg_ms).toFixed(2)} ms`;
+      renderPingStats(r);
+      setOpStatus("ping-status",
+        `${job.src} → ${job.dst} · ${Math.round(Number(r.elapsed_s) || 0)}s · ` +
+        `${job.size} B · 收 ${received}/${sent} · 丢 ${loss}${rtt}`,
+        "ok");
+    } else {
+      finishPingJob(r, "结束");
+    }
+  } catch (err) {
+    if (pingJob !== job) return;
+    finishPingJob(null, agentHint(err));
+  } finally {
+    pingPollBusy = false;
+  }
+}
+
+async function stopPing(reason) {
+  if (!pingJob) return;
+  const job = pingJob;
+  clearInterval(job.timer);
+  pingJob = null;
+  resetPingButton();
+  settleFast();      // 停止后补一轮，尽快把最后一段高亮收掉
+  setOpStatus("ping-status", `正在停止持续 Ping（${reason}）…`);
+  try {
+    const snap = await agentDelete(`/api/ping/${encodeURIComponent(job.id)}`, 4000);
+    reportPing(job, snap, `持续 Ping 已停止（${reason}）：`);
+  } catch (err) {
+    setOpStatus("ping-status", `已本地停止，代理未确认：${agentHint(err)}`, "warn");
+  }
+}
+
+/* 控制器下发的路径流 idle_timeout=30s。apply 之后如果先看了会儿图再点 Ping，
+ * 流早就过期了，流量会退回 BFS 最短路径——看起来就是“最长路径没高亮完整”。
+ * 在开始测试前检查一次：超过 20s 就补发（只针对当前已应用的双向路径）。 */
+async function ensurePathFresh(src, dst) {
+  if (!lastPath || !lastPath.appliedAt) return;
+  if (!lastPath.bidirectional) return;
+  if (lastPath.src !== src || lastPath.dst !== dst) return;
+  if (Date.now() - lastPath.appliedAt < 20000) return;
+  try {
+    const r = await postJSON("/paths/apply",
+      { src, dst, mode: lastPath.mode, bidirectional: true }, 6000);
+    const hops = pathHops(r);
+    if (hops.length) lastPath.hops = hops;
+    lastPath.appliedAt = Date.now();
+    lastPath.bidirectional = r.bidirectional !== false;
+    setPathOverlay(lastPath.hops, { src, dst, applied: true });
+    log("路径流闲置超过 20s，开始在测试前自动重新下发（含反向）", "ok");
+  } catch (err) {
+    log(`自动补发路径失败：${pathHint(err)}；本次流量可能走最短路径`, "warn");
+  }
+}
+
+async function singlePing() {
+  if (pingBusy) return;
+  const { src, dst } = pingPair();
+  if (!checkPair(src, dst, "ping-status")) return;
+  const p = pingParams();
+  // 单次 Ping 走同步 HTTP；serve.py 对控制代理的等待上限是 60s
+  const estimate = p.count * (p.interval + 1.2) + 1;
+  if (estimate > 55) {
+    setOpStatus("ping-status",
+      `参数过大：单次约 ${Math.round(estimate)}s，超过 55s 上限；请减少包数或间隔`, "warn");
+    return;
+  }
+  if (pingJob) await stopPing("开始单次 Ping");
+  await ensurePathFresh(src, dst);
+  pingBusy = true;
+  $("ping-once").disabled = true;
+  // 开始测试时不要抢走拓扑/Ping 面板的视线：直接打开流表，边跑边看流表计数
+  openDetail("flows");
+  resetPingStats();
+  setOpStatus("ping-status", `Ping ${src} → ${dst}（${paramsText(p)}）…${onewayHint()}`);
+  try {
+    // 先算单向路径，失败也继续 ping（只是不做显示过滤）
+    await ensureOnewayPath(src, dst);
+    // 注意：不要在这里提前 kickPoll。单次 ping 只有 0.8s，若基线轮询正好
+    // 压在 ping 中间，后半段交换机的计数器已经含了本批包，下一轮就看不到增量，
+    // 图上只会亮出路径中段。让基线停在 ping 之前，结束后再补一轮（见 finally）。
+    const r = await agentPost("/api/ping",
+      { src, dst, count: p.count, timeout: 1, size: p.size, interval: p.interval },
+      Math.max(12000, Math.ceil(estimate * 1000)));
+    reportPing({ src, dst, count: p.count, size: p.size, interval: p.interval },
+      r, `Ping ${src} → ${dst}：`);
+  } catch (err) {
+    const msg = agentHint(err);
+    setOpStatus("ping-status", msg, "warn");
+    log(`Ping ${src} → ${dst} 失败：${msg}`, "warn");
+  } finally {
+    pingBusy = false;
+    $("ping-once").disabled = hostCount < 2;
+    settleFast();       // 补一轮，收掉最后一段流量
+  }
+}
+
+async function startContinuousPing() {
+  if (pingBusy) return;
+  const { src, dst } = pingPair();
+  if (!checkPair(src, dst, "ping-status")) return;
+  const p = pingParams();
+  await ensurePathFresh(src, dst);
+  pingBusy = true;
+  $("ping-cont").disabled = true;
+  // 开始测试时不要抢走拓扑/Ping 面板的视线：直接打开流表，边跑边看流表计数
+  openDetail("flows");
+  resetPingStats();
+  setOpStatus("ping-status", `启动持续 Ping ${src} → ${dst}（${p.size} B / ${p.interval}s）…`);
+  try {
+    await ensureOnewayPath(src, dst);
+    const r = await agentPost("/api/ping/start",
+      { src, dst, size: p.size, interval: p.interval }, 8000);
+    const job = { id: r.job_id, src, dst, size: p.size, interval: p.interval, timer: null };
+    pingJob = job;
+    job.timer = setInterval(pollPingJob, 1000);
+    $("ping-cont").textContent = "停止 Ping";
+    $("ping-cont").classList.add("danger");
+    $("ping-cont").disabled = false;
+    setOpStatus("ping-status", `${src} → ${dst} · 0s · ${p.size} B · 收 0/0${onewayHint()}`, "ok");
+    log(`持续 Ping 开始：${src} → ${dst}（${p.size} B，间隔 ${p.interval}s）`,
+      onewayWanted() ? "warn" : "ok");
+    pollPingJob();
+    kickPoll(0);          // 立刻切到 1s 节奏并重建增量基线
+  } catch (err) {
+    const msg = agentHint(err);
+    setOpStatus("ping-status", msg, "warn");
+    log(`持续 Ping 启动失败：${msg}`, "warn");
+  } finally {
+    pingBusy = false;
+    if (!pingJob) resetPingButton();
+  }
+}
+
+/* ---------- PingAll：所有主机两两 ping ---------- */
+let pingallJob = null;      // { id, total, timer }
+let pingallBusy = false;
+let pingallPollBusy = false;
+
+function resetPingAllButton() {
+  const b = $("pingall");
+  b.textContent = "PingAll";
+  b.classList.remove("danger");
+  b.disabled = pingallBusy || hostCount < 2;
+}
+
+function renderPingAll(snap) {
+  const rows = Array.isArray(snap.results) ? snap.results : [];
+  const total = Number(snap.total) || rows.length || 0;
+  const done = Number(snap.completed) || rows.length;
+  const rounds = Number(snap.rounds) || 0;
+  const loss = snap.loss == null ? "—" : `${Number(snap.loss).toFixed(0)}%`;
+  $("pingall-summary").textContent =
+    `${done}/${total} 对${rounds ? ` · 已跑 ${rounds} 轮` : ""}` +
+    ` · 收 ${Number(snap.received) || 0}/${Number(snap.sent) || 0}` +
+    ` · 丢 ${loss} · ${Number(snap.elapsed_s) || 0}s`;
+  // 旧版代理（<1.3）不返回 duration/parallel，别凭空显示「剩 0s」
+  if (snap.running && snap.duration != null) {
+    const left = Math.max(0, (Number(snap.duration) || 0) - (Number(snap.elapsed_s) || 0));
+    setOpStatus("ping-status",
+      `PingAll 运行中：第 ${rounds + 1} 轮 · ${Number(snap.parallel) || 1} 对并发` +
+      ` · 剩 ${Math.ceil(left)}s`);
+  }
+
+  $("pingall-rows").innerHTML = rows.length
+    ? rows.map((r) => {
+        const bad = r.error || (Number(r.received) === 0 && Number(r.sent) > 0);
+        const lossText = r.loss == null ? "—" : `${Number(r.loss).toFixed(0)}%`;
+        const rtt = r.rtt_avg_ms == null ? "—" : `${Number(r.rtt_avg_ms).toFixed(2)} ms`;
+        const status = r.error ? `错误：${r.error}`
+          : (Number(r.received) === 0 && Number(r.sent) > 0) ? "无回应" : "通";
+        return (
+          `<tr class="${bad ? "" : "hot"}">` +
+          `<td>${r.src} → ${r.dst}</td>` +
+          `<td class="num">${r.sent == null ? "—" : r.sent}</td>` +
+          `<td class="num">${r.received == null ? "—" : r.received}</td>` +
+          `<td class="num">${lossText}</td>` +
+          `<td class="num">${rtt}</td>` +
+          `<td>${status}</td>` +
+          `</tr>`
+        );
+      }).join("")
+    : `<tr><td colspan="6" class="empty">${snap.running ? "正在执行…" : "没有结果"}</td></tr>`;
+}
+
+function finishPingAll(snap, reason) {
+  if (!pingallJob) return;
+  const job = pingallJob;
+  clearInterval(job.timer);
+  pingallJob = null;
+  resetPingAllButton();
+  settleFast();      // 补一轮快照，别让最后一对的颜色挂到下一次空闲轮询
+  if (snap) {
+    renderPingAll(snap);
+    const loss = snap.loss == null ? "—" : `${Number(snap.loss).toFixed(0)}%`;
+    const rounds = Number(snap.rounds) || 0;
+    const msg = `PingAll ${reason}：${snap.completed}/${snap.total} 对` +
+      `${rounds ? ` × ${rounds} 轮` : ""} · 收 ${snap.received}/${snap.sent} · 丢 ${loss}`;
+    setOpStatus("ping-status", msg, (Number(snap.received) || 0) ? "ok" : "warn");
+    log(msg, (Number(snap.received) || 0) ? "ok" : "warn");
+  } else {
+    setOpStatus("ping-status", `PingAll 已中断：${reason}`, "warn");
+    log(`PingAll 已中断：${reason}`, "warn");
+  }
+}
+
+async function pollPingAll() {
+  if (!pingallJob || pingallPollBusy) return;
+  pingallPollBusy = true;
+  const job = pingallJob;
+  try {
+    const r = await agentGet(`/api/pingall/${encodeURIComponent(job.id)}`, 3000);
+    if (pingallJob !== job) return;
+    renderPingAll(r);
+    if (!r.running) finishPingAll(r, "完成");
+  } catch (err) {
+    if (pingallJob !== job) return;
+    finishPingAll(null, agentHint(err));
+  } finally {
+    pingallPollBusy = false;
+  }
+}
+
+async function stopPingAll(reason) {
+  if (!pingallJob) return;
+  const job = pingallJob;
+  clearInterval(job.timer);
+  pingallJob = null;
+  resetPingAllButton();
+  settleFast();
+  setOpStatus("ping-status", `正在停止 PingAll（${reason}）…`);
+  try {
+    const snap = await agentDelete(`/api/pingall/${encodeURIComponent(job.id)}`, 6000);
+    renderPingAll(snap);
+    log(`PingAll 已停止（${reason}）：${snap.completed}/${snap.total} 对`, "warn");
+  } catch (err) {
+    log(`PingAll 本地停止，代理未确认：${agentHint(err)}`, "warn");
+  }
+}
+
+async function startPingAll() {
+  if (pingallBusy) return;
+  if (hostCount < 2) {
+    setOpStatus("ping-status", "至少需要两台主机才能 PingAll", "warn");
+    return;
+  }
+  // PingAll 本身就是多对、多方向的测试；如果上一轮留下了「单向观察」，
+  // 拓扑只会显示某一条 h1→h4 的正向路径，看起来就跟单次单向 Ping 一样。
+  if (onewayWanted()) {
+    $("oneway").checked = false;
+    clearOnewayPath();
+    log("PingAll 覆盖多个方向，已自动关闭单向观察", "warn");
+  }
+  const p = pingParams();
+  const plan = pingallPlan();
+  const count = Math.min(20, p.count);   // 代理侧上限 20
+  pingallBusy = true;
+  $("pingall").disabled = true;
+  // 开始测试时不要抢走拓扑/Ping 面板的视线：直接打开流表，边跑边看流表计数
+  openDetail("flows");
+  $("pingall-wrap").hidden = false;
+  setTimeout(() => {
+    const w = $("pingall-wrap");
+    if (w && !detail.hidden) w.scrollIntoView({ block: "nearest" });
+  }, 60);
+  $("pingall-summary").textContent = "正在启动…";
+  $("pingall-rows").innerHTML = `<tr><td colspan="6" class="empty">正在启动…</td></tr>`;
+  setOpStatus("ping-status",
+    `PingAll：${plan.parallel} 对并发 · ${plan.duration}s · ` +
+    `每对 ${count} 包 × ${p.size} B · 间隔 ${p.interval}s…`);
+  try {
+    const r = await agentPost("/api/pingall",
+      { count, timeout: 1, size: p.size, interval: p.interval,
+        duration: plan.duration, parallel: plan.parallel }, 10000);
+    const job = { id: r.job_id, total: r.total, timer: null };
+    pingallJob = job;
+    job.timer = setInterval(pollPingAll, 1000);
+    $("pingall").textContent = "停止 PingAll";
+    $("pingall").classList.add("danger");
+    $("pingall").disabled = false;
+    if (r.duration == null || r.parallel == null) {
+      log("代理未返回 duration/parallel：PingAll 仍按旧版逐对执行，重启 mininet_agent.py 后生效", "warn");
+    }
+    log(`PingAll 开始：${r.total} 对主机 · ` +
+      (r.parallel == null
+        ? "逐对执行（旧版代理）"
+        : `${r.parallel} 对并发 · ${r.duration}s 内循环`) +
+      ` · 每对 ${count} 个包 × ${p.size} B`, "ok");
+    pollPingAll();
+    kickPoll(0);          // PingAll 每对很短，尽快切到 1s 采样
+  } catch (err) {
+    const msg = agentHint(err);
+    setOpStatus("ping-status", msg, "warn");
+    log(`PingAll 启动失败：${msg}`, "warn");
+  } finally {
+    pingallBusy = false;
+    if (!pingallJob) resetPingAllButton();
+  }
+}
+
+$("pingall").addEventListener("click", () => {
+  if (pingallJob) stopPingAll("手动停止");
+  else startPingAll();
+});
+
+/* ---------- UDP 单向：只发不收，验证正向转发 ---------- */
+let udpJob = null;          // { id, src, dst, count, timer }
+let udpBusy = false;
+let udpPollBusy = false;
+
+function resetUdpButton() {
+  const b = $("udp-start");
+  b.textContent = "UDP 单向";
+  b.classList.remove("danger");
+  b.disabled = udpBusy || hostCount < 2;
+}
+
+function finishUdp(snap, reason) {
+  if (!udpJob) return;
+  const job = udpJob;
+  clearInterval(job.timer);
+  udpJob = null;
+  resetUdpButton();
+  settleFast();      // 立刻补一轮，收掉最后一个窗口的高亮
+  if (snap) {
+    const text = `${snap.src} → ${snap.dst} · UDP 已发 ${snap.sent}/${snap.count}` +
+      ` · ${snap.size} B${snap.error ? ` · ${snap.error}` : ""}`;
+    setOpStatus("ping-status", `${text}${onewayHint()}`, snap.error ? "warn" : "ok");
+    log(`UDP 单向${reason}：${text}。回包不参与统计。`, snap.error ? "warn" : "ok");
+  } else {
+    setOpStatus("ping-status", `UDP 单向已中断：${reason}`, "warn");
+    log(`UDP 单向已中断：${reason}`, "warn");
+  }
+}
+
+async function pollUdp() {
+  if (!udpJob || udpPollBusy) return;
+  udpPollBusy = true;
+  const job = udpJob;
+  try {
+    const r = await agentGet(`/api/udp/${encodeURIComponent(job.id)}`, 3000);
+    if (udpJob !== job) return;
+    if (r.running) {
+      setOpStatus("ping-status",
+        `${r.src} → ${r.dst} · UDP ${r.sent}/${r.count} · ${r.size} B · ` +
+        `${Math.round(Number(r.elapsed_s) || 0)}s / ${job.duration || "?"}s${onewayHint()}`, "ok");
+    } else {
+      finishUdp(r, "完成");
+    }
+  } catch (err) {
+    if (udpJob !== job) return;
+    finishUdp(null, agentHint(err));
+  } finally {
+    udpPollBusy = false;
+  }
+}
+
+async function stopUdp(reason) {
+  if (!udpJob) return;
+  const job = udpJob;
+  clearInterval(job.timer);
+  udpJob = null;
+  resetUdpButton();
+  settleFast();
+  setOpStatus("ping-status", `正在停止 UDP 单向（${reason}）…`);
+  try {
+    const snap = await agentDelete(`/api/udp/${encodeURIComponent(job.id)}`, 6000);
+    log(`UDP 单向已停止（${reason}）：已发 ${snap.sent}/${snap.count}`, "warn");
+  } catch (err) {
+    log(`UDP 单向本地停止，代理未确认：${agentHint(err)}`, "warn");
+  }
+}
+
+async function startUdp() {
+  if (udpBusy) return;
+  const { src, dst } = pingPair();
+  if (!checkPair(src, dst, "ping-status")) return;
+  const p = pingParams();
+  const plan = udpPlan(p);
+  await ensurePathFresh(src, dst);
+  udpBusy = true;
+  $("udp-start").disabled = true;
+  // 开始测试时不要抢走拓扑/Ping 面板的视线：直接打开流表，边跑边看流表计数
+  openDetail("flows");
+  setOpStatus("ping-status",
+    `启动 UDP 单向 ${src} → ${dst}（约 ${plan.duration}s · ${plan.count} × ${p.size} B）…`);
+  try {
+    // UDP 是最合适的单向测试；无论复选框是否勾选，都顺手把展示过滤算出来
+    if (!onewayWanted()) {
+      $("oneway").checked = true;
+      log("UDP 单向测试已自动开启「单向观察」显示过滤", "warn");
+    }
+    await ensureOnewayPath(src, dst);
+    const r = await agentPost("/api/udp/start",
+      { src, dst, count: plan.count, size: p.size, interval: plan.interval }, 12000);
+    const job = { id: r.job_id, src, dst, count: r.count,
+                  size: p.size, duration: plan.duration, timer: null };
+    udpJob = job;
+    job.timer = setInterval(pollUdp, 500);
+    $("udp-start").textContent = "停止 UDP";
+    $("udp-start").classList.add("danger");
+    $("udp-start").disabled = false;
+    setOpStatus("ping-status",
+      `${src} → ${dst} · UDP 0/${r.count} · ${p.size} B / ${plan.duration}s${onewayHint()}`, "ok");
+    log(`UDP 单向开始：${src} → ${dst}，${plan.count} × ${p.size} B，间隔 ${plan.interval}s，约 ${plan.duration}s；只发不收`, "ok");
+    log("单向流量已触发（回程可能被阻断）", "warn");
+    pollUdp();
+    kickPoll(0);
+  } catch (err) {
+    const msg = agentHint(err);
+    setOpStatus("ping-status", msg, "warn");
+    log(`UDP 单向启动失败：${msg}`, "warn");
+  } finally {
+    udpBusy = false;
+    if (!udpJob) resetUdpButton();
+  }
+}
+
+$("udp-start").addEventListener("click", () => {
+  if (udpJob) stopUdp("手动停止");
+  else startUdp();
+});
+
+$("ping-once").addEventListener("click", singlePing);
+$("ping-cont").addEventListener("click", () => {
+  if (pingJob) stopPing("手动停止");
+  else startContinuousPing();
+});
+$("ping-swap").addEventListener("click", () => {
+  if (pingJob) stopPing("源/目的已切换");
+  if (udpJob) stopUdp("源/目的已切换");
+  const a = $("ping-src"), b = $("ping-dst");
+  const t = a.value; a.value = b.value; b.value = t;
+  if (onewayWanted()) {
+    clearOnewayPath();
+    ensureOnewayPath(b.value, a.value);
+  } else if (hostCount >= 2) {
+    setOpStatus("ping-status", "就绪：选择源和目的");
+  }
+});
+["ping-src", "ping-dst"].forEach((id) =>
+  $(id).addEventListener("change", () => {
+    if (pingJob) stopPing("源/目的已切换");
+    if (udpJob) stopUdp("源/目的已切换");
+    if (onewayWanted()) {
+      clearOnewayPath();
+      const { src, dst } = pingPair();
+      if (src && dst && src !== dst) ensureOnewayPath(src, dst);
+    } else if (hostCount >= 2) {
+      setOpStatus("ping-status", "就绪：选择源和目的");
+    }
+  })
+);
+
+function swapPathEnds() {
+  const a = $("path-src"), b = $("path-dst");
+  const t = a.value; a.value = b.value; b.value = t;
+}
+
+function resetPath(msg) {
+  pathReady = false;
+  lastPath = null;
+  pathOverlay = null;
+  if (network) refreshPathOverlay();
+  $("path-apply").disabled = true;
+  $("path-chain").innerHTML = '<span class="dim">尚未计算路径。</span>';
+  ["path-stat-visited", "path-stat-enumerated", "path-stat-elapsed", "path-stat-flows"]
+    .forEach((id) => { $(id).textContent = "—"; });
+  setOpStatus("path-status", msg || "未计算：选择模式后点「计算路径」", msg ? "warn" : "");
+}
+
+function pathMode() {
+  const r = document.querySelector('input[name="path-mode"]:checked');
+  return r ? r.value : "bfs";
+}
+
+function pathHops(r) {
+  // 约定响应：{path:["h1","s1","s5","h4"]} 或 {switches:[1,5,...]}
+  const raw = Array.isArray(r.path) ? r.path
+    : Array.isArray(r.switches) ? r.switches : [];
+  return raw.map((x) => typeof x === "number" ? `s${x}` : String(x));
+}
+
+/* 后端的 elapsed_ms 是 perf_counter 实测值，16 台交换机的 BFS 往往只有
+ * 0.05–0.3 ms。原来 Math.round() 会把它显示成 0，看起来像没计时。 */
+function fmtMs(v) {
+  if (!Number.isFinite(v)) return "—";
+  if (v < 0.01) return "<0.01 ms";
+  if (v < 10) return `${v.toFixed(2)} ms`;
+  return `${Math.round(v)} ms`;
+}
+
+async function computePath() {
+  const src = $("path-src").value;
+  const dst = $("path-dst").value;
+  if (!checkPair(src, dst, "path-status")) return;
+  const mode = pathMode();
+  const label = mode === "dfs" ? "最长路径 DFS" : "最短路径 BFS";
+  $("path-compute").disabled = true;
+  setOpStatus("path-status", `${label}：计算 ${src} → ${dst}…`);
+  try {
+    const r = await postJSON("/paths/compute", { src, dst, mode }, PATH_TIMEOUT);
+    const hops = pathHops(r);
+    pathReady = true;
+    lastPath = { src, dst, mode, hops };
+    $("path-apply").disabled = false;
+    // 先把“选定的路径”整条标出来，不等流表增量，也不要求先 apply
+    setPathOverlay(hops, { src, dst });
+    const shown = hops.length ? hops.join(" → ") : `${src} → ${dst}`;
+    $("path-chain").textContent = shown;
+    $("path-stat-visited").textContent =
+      Number.isFinite(r.visited_nodes_count) ? r.visited_nodes_count.toLocaleString("en-US") : "—";
+    $("path-stat-enumerated").textContent =
+      Number.isFinite(r.paths_enumerated) ? r.paths_enumerated.toLocaleString("en-US") : "—";
+    $("path-stat-elapsed").textContent = fmtMs(r.elapsed_ms);
+    $("path-stat-flows").textContent = "—";
+    // Ryu 的搜索统计（任务 4/5 关注组合爆炸）
+    const stat = [];
+    if (Number.isFinite(r.visited_nodes_count)) stat.push(`访问 ${r.visited_nodes_count} 节点`);
+    if (Number.isFinite(r.paths_enumerated)) stat.push(`枚举 ${r.paths_enumerated} 条`);
+    if (Number.isFinite(r.elapsed_ms)) stat.push(fmtMs(r.elapsed_ms));
+    const suffix = stat.length ? ` · ${stat.join(" / ")}` : "";
+    setOpStatus("path-status",
+      `${label}：${shown}${hops.length ? `（${hops.length} 个节点）` : ""}${suffix}`, "ok");
+    log(`${label} ${src} → ${dst}：${shown}${suffix}`, "ok");
+  } catch (err) {
+    resetPath(pathHint(err));
+    log(`路径计算失败：${pathHint(err)}`, "warn");
+  } finally {
+    $("path-compute").disabled = hostCount < 2;
+  }
+}
+
+async function applyPath() {
+  if (!pathReady || !lastPath) return;
+  const { src, dst, mode } = lastPath;
+  // 默认同时装反向流：ping 的回程也走同一条路径。
+  // 不装反向时，正向走最长路径、回程被控制器按 BFS 转发，图上看就像“路径只亮了一半”。
+  const bidirectional = $("path-bidirectional") ? $("path-bidirectional").checked : true;
+  $("path-apply").disabled = true;
+  setOpStatus("path-status", "正在下发路径…");
+  try {
+    // 后端会按 src/dst/mode 重新计算；不传 path，避免让人以为可以指定路径
+    const r = await postJSON("/paths/apply", { src, dst, mode, bidirectional }, PATH_TIMEOUT);
+    // 真实后端：flows_installed 是条数，installed 是明细数组
+    let installed = null;
+    if (Number.isFinite(r.flows_installed)) installed = r.flows_installed;
+    else if (Array.isArray(r.installed)) installed = r.installed.length;
+    else if (Number.isFinite(r.installed)) installed = r.installed;
+    else if (Number.isFinite(r.flows)) installed = r.flows;
+    const rev = Number.isFinite(r.reverse_installed) ? r.reverse_installed
+      : Array.isArray(r.reverse_installed) ? r.reverse_installed.length : null;
+    const counts = installed == null ? "" :
+      ` · ${installed} 条流${rev != null ? `（反向 ${rev} 条）` : ""}`;
+    $("path-stat-flows").textContent = installed == null ? "—" : String(installed);
+
+    // apply 会自己重新计算；以响应里的实际路径为准，并把它整条标出来。
+    // 控制器按 eth_dst 装流，idle_timeout=30s，闲置后会自动过期，
+    // 这里记下时间，ping 启动时如果太旧会自动补发一次（见 ensurePathFresh）。
+    const hops = pathHops(r);
+    if (hops.length) {
+      lastPath.hops = hops;
+      $("path-chain").textContent = hops.join(" → ");
+    }
+    lastPath.appliedAt = Date.now();
+    lastPath.bidirectional = !!r.bidirectional;
+    const actualBidir = r.bidirectional === true;
+    setPathOverlay(lastPath.hops, { src, dst, applied: true });
+    setOpStatus("path-status",
+      `已应用 ${src} → ${dst}${counts}` +
+      `${actualBidir ? " · 含反向路径" : " · 仅正向（回程走最短路径）"}`, "ok");
+    log(`路径已下发：${src} → ${dst}（${mode === "dfs" ? "最长 DFS" : "最短 BFS"}）${counts}` +
+      `${actualBidir ? "，回程同路径" : "，回程按最短路径"}`, "ok");
+  } catch (err) {
+    $("path-apply").disabled = false;
+    setOpStatus("path-status", pathHint(err), "warn");
+    log(`路径下发失败：${pathHint(err)}`, "warn");
+  }
+}
+
+$("path-swap").addEventListener("click", () => {
+  swapPathEnds();
+  resetPath("路径端点已切换，请重新计算");
+});
+["path-src", "path-dst"].forEach((id) =>
+  $(id).addEventListener("change", () => resetPath("端点已改变，请重新计算"))
+);
+document.querySelectorAll('input[name="path-mode"]').forEach((r) =>
+  r.addEventListener("change", () => resetPath("模式已切换，请重新计算"))
+);
+$("path-compute").addEventListener("click", computePath);
+$("path-apply").addEventListener("click", applyPath);
+$("path-highlight").addEventListener("change", (e) => {
+  if (pathOverlay) pathOverlay.visible = e.target.checked;
+  refreshPathOverlay();
+  log(e.target.checked ? "拓扑重新高亮当前路径" : "已关闭路径高亮，只显示实时流量", "ok");
+});
+$("path-bidirectional").addEventListener("change", (e) => {
+  log(e.target.checked
+    ? "应用路径时将同时下发反向路径（回程走同一路径）"
+    : "应用路径时将只下发正向；回程由控制器按最短路径转发", "warn");
+});
+
+function syncFlowDpidOptions(model) {
+  const sel = $("flow-dpid");
+  const dpids = (model.switches || []).map(String);
+  const sig = dpids.join(",");
+  if (sel.dataset.sig === sig) return;
+  sel.dataset.sig = sig;
+  const previous = sel.value;
+  sel.replaceChildren(
+    new Option("全部", ""),
+    ...dpids.map((d) => new Option("s" + d, d))
+  );
+  if (dpids.includes(previous)) {
+    sel.value = previous;
+  } else {
+    sel.value = "";
+    flowDpidFilter = "";
+  }
+}
+
+function syncHostSelects(model) {
+  syncFlowDpidOptions(model);
+  const names = [...new Set((model.hosts || []).map((h) => h.name).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const sig = names.join("\u0000");
+  if (sig === hostSig) return;
+  hostSig = sig;
+  hostCount = names.length;
+
+  const ids = ["ping-src", "ping-dst", "path-src", "path-dst"];
+  const previous = {};
+  ids.forEach((id) => { previous[id] = $(id).value; });
+  ids.forEach((id) => {
+    const sel = $(id);
+    sel.replaceChildren(...names.map((n) => new Option(n, n)));
+    const preferred = id.endsWith("dst") ? "h4" : "h1";
+    const fallback = id.endsWith("dst") ? names[names.length - 1] : names[0];
+    sel.value = names.includes(previous[id]) ? previous[id]
+      : names.includes(preferred) ? preferred : (fallback || "");
+  });
+
+  if (pingJob && (!names.includes(pingJob.src) || !names.includes(pingJob.dst))) {
+    stopPing("主机列表已更新");
+  }
+  if (udpJob && (!names.includes(udpJob.src) || !names.includes(udpJob.dst))) {
+    stopUdp("主机列表已更新");
+  }
+  if (pingallJob) stopPingAll("主机列表已更新");
+  if (pathReady) resetPath("主机列表已更新，请重新计算");
+  clearOnewayPath();   // 路径依赖主机与拓扑，主机变了必须重算
+
+  const enough = hostCount >= 2;
+  ids.forEach((id) => { $(id).disabled = !enough; });
+  $("ping-swap").disabled = !enough;
+  $("path-swap").disabled = !enough;
+  $("ping-once").disabled = pingBusy || !enough;
+  $("path-compute").disabled = !enough;
+  $("pingall").disabled = pingallBusy || !enough;
+  $("udp-start").disabled = udpBusy || !enough;
+  $("oneway").disabled = !enough;
+  if (!enough) {
+    if (onewayWanted()) {
+      $("oneway").checked = false;
+      clearOnewayPath();
+    }
+    if (pingJob) stopPing("主机不足");
+    resetPingButton();
+    resetPingAllButton();
+    resetUdpButton();
+    resetPath(names.length ? "至少需要两台主机" : "等待控制器发现主机");
+    setOpStatus("ping-status",
+      names.length ? "至少需要两台主机" : "等待控制器发现主机", "warn");
+  } else {
+    if (!pingJob) resetPingButton();
+    if (!pingallJob) resetPingAllButton();
+    if (!udpJob) resetUdpButton();
+    if (!pathReady) setOpStatus("path-status", "未计算：选择模式后点「计算路径」");
+    if (!onewayWanted()) setOpStatus("ping-status", "就绪：选择源和目的");
+  }
+}
+
+/* ---------- 清理流表 ---------- */
+const cleanDialog = $("clean-dialog");
+
+function resetCleanDialog() {
+  $("clean-all-panel").classList.remove("open");
+  $("clean-all-ack").checked = false;
+  $("clean-all-reveal").hidden = false;
+  $("clean-all-confirm").hidden = true;
+  $("clean-all-confirm").disabled = true;
+}
+
+function setCleanBusy(busy) {
+  cleanBusy = busy;
+  ["clean-cancel", "clean-safe", "clean-all-reveal"].forEach((id) => {
+    $(id).disabled = busy;
+  });
+  $("clean-all-confirm").disabled = busy || !$("clean-all-ack").checked;
+}
+
+async function clearFlows(all) {
+  if (cleanBusy) return;
+  const dpids = topoModel ? topoModel.switches.slice() : [];
+  if (!dpids.length) {
+    setOpStatus("clean-status", "没有交换机可清理", "warn");
+    return;
+  }
+  setCleanBusy(true);
+  const what = all ? "全部流表" : "业务流";
+  setOpStatus("clean-status", `正在清理 ${dpids.length} 台交换机的${what}…`);
+  log(`开始清理${what}：${dpids.map((d) => "s" + d).join(", ")}`, "warn");
+
+  const results = await Promise.allSettled(dpids.map((dpid) => {
+    if (all) return deleteJSON(`/stats/flowentry/clear/${dpid}`, CLEAN_TIMEOUT);
+    return postJSON("/stats/flowentry/delete", {
+      cookie: FLOW_COOKIE,
+      cookie_mask: COOKIE_MASK,
+    }, CLEAN_TIMEOUT);
+  }));
+
+  const failed = results.filter((r) => r.status === "rejected");
+  const ok = results.length - failed.length;
+  const firstErr = failed.length ? failed[0].reason : null;
+  let msg = `已清理 ${ok}/${results.length} 台交换机的${what}`;
+  if (firstErr) {
+    msg += ` · 首个错误：${firstErr.status === 404
+      ? "Ryu 没加载 ofctl_rest"
+      : firstErr.message}`;
+  }
+  setOpStatus("clean-status", msg, failed.length ? "warn" : "ok");
+  log(msg, failed.length ? "warn" : "ok");
+
+  if (ok) {
+    prevBytes.clear();  // 旧计数器已失效，下一轮重新建立基线
+    setTimeout(() => { if (!paused) poll(); }, 400);
+  }
+  setCleanBusy(false);
+}
+
+function openCleanDialog() {
+  if (cleanBusy) return;
+  resetCleanDialog();
+  cleanDialog.showModal();
+}
+$("clean-open").addEventListener("click", openCleanDialog);
+$("clean-open-flow").addEventListener("click", openCleanDialog);
+$("clean-cancel").addEventListener("click", () => cleanDialog.close());
+$("clean-all-reveal").addEventListener("click", () => {
+  $("clean-all-panel").classList.add("open");
+  $("clean-all-reveal").hidden = true;
+  $("clean-all-confirm").hidden = false;
+  $("clean-all-confirm").disabled = !$("clean-all-ack").checked;
+});
+$("clean-all-ack").addEventListener("change", (e) => {
+  $("clean-all-confirm").disabled = cleanBusy || !e.target.checked;
+});
+$("clean-safe").addEventListener("click", () => {
+  cleanDialog.close();
+  clearFlows(false);
+});
+$("clean-all-confirm").addEventListener("click", () => {
+  if (!$("clean-all-ack").checked) return;
+  cleanDialog.close();
+  clearFlows(true);
+});
+cleanDialog.addEventListener("click", (e) => {
+  if (e.target === cleanDialog && !cleanBusy) cleanDialog.close();
+});
+cleanDialog.addEventListener("close", resetCleanDialog);
+
+$("api").addEventListener("keydown", (e) => { if (e.key === "Enter") $("apply").click(); });
+$("portmap").addEventListener("keydown", (e) => { if (e.key === "Enter") $("apply").click(); });
+
+// 启动
+async function boot() {
+  portMap = parsePortMap($("portmap").value);
+
+  const src = await ensureVis();
+  if (!src) {
+    setConn("bad", "vis.js 未加载");
+    fatal(
+      "vis.js 未能加载，拓扑图无法渲染，轮询已中止。<br><br>" +
+      "把 <code>vis-network.min.js</code> 下载到本页面同目录，或修改<br>" +
+      '<code>&lt;script src="…"&gt;</code> 指向一个可访问的地址，然后刷新页面。'
+    );
+    log("vis.js 加载失败，轮询未启动。", "err");
+    return;
+  }
+
+  // 库在但 API 名字对不上（版本不符）也要报出来，别又变成静默失败
+  if (!visCtor("Network") || !visCtor("DataSet")) {
+    setConn("bad", "vis.js API 不匹配");
+    fatal(
+      "已加载 vis.js，但找不到 <code>vis.Network</code> / <code>vis.DataSet</code>，版本可能不符。<br>" +
+      "请使用 vis-network 9.x 的 standalone 包（本目录的 <code>vis-network.min.js</code> 即可）。"
+    );
+    log("vis.js 已加载但导出名不匹配，轮询未启动。", "err");
+    return;
+  }
+
+  log(`vis.js 来源：${src === "local" ? "本地 vis-network.min.js" : src}`, "ok");
+  // 图例上写出色阶端点，颜色就能反推成量级
+  $("ramp-label").textContent = `${fmtRate(RATE_MIN)} → ${fmtRate(RATE_MAX)}`;
+  if (REDUCE_MOTION) {
+    $("anim").checked = false;
+    log("系统要求减少动态效果，流动动画默认关闭", "warn");
+  }
+  initNetwork();
+  setView3d(view3d, { quiet: true });
+  startDashAnimation();
+  log(`拓扑自动发现：每轮从 /topology 读取交换机、链路和主机（${view3d ? "立体" : "平面"}视图）`);
+  log(`主机覆盖输入框（仅调试）：${portMapSummary()}`);
+  log(`轮询目标：${apiBase}，空闲 ${POLL_MS / 1000}s / 有任务 ${POLL_FAST_MS / 1000}s`);
+  start();
+
+  // 刷新后保留抽屉位置：#ping / #paths / #flows / #events / #cmd
+  const initialView = (location.hash || "").replace(/^#/, "");
+  if (VIEW_TITLES[initialView]) openDetail(initialView);
+}
+
+/* ------------------------------------------------------------------ *
+ * 调试出口：页面内部变量都在模块作用域，不打出来 Console 里够不着
+ * ------------------------------------------------------------------ */
+window.__topo = {
+  get network() { return network; },
+  get nodes() { return nodes; },
+  get edges() { return edges; },
+  get dashPhase() { return dashPhase; },
+  get activeEdges() { return activeEdges; },
+  get dashHookOk() { return dashHookOk; },
+  get dashReason() { return dashReason; },
+  get dashTries() { return dashTries; },
+  get apiBase() { return apiBase; },
+  get agentBase() { return AGENT_BASE; },
+  get pingJob() { return pingJob; },
+  get pingallJob() { return pingallJob; },
+  get udpJob() { return udpJob; },
+  get onewayInfo() { return onewayInfo; },
+  get onewayEdges() { return onewayEdges; },
+  onewayActive,
+  pathReady,
+  get lastPath() { return lastPath; },
+  get hostSig() { return hostSig; },
+  get topoModel() { return topoModel; },
+  get topoSig() { return topoSig; },
+  get topoSource() { return topoSource; },
+  get layoutMode() { return layoutMode; },
+  get view3d() { return view3d; },
+  setView3d,
+  get selectedNodeId() { return selectedNodeId; },
+  get nodeStats() { return nodeStats; },
+  get pathOverlay() { return pathOverlay; },
+  get hostMeta() { return hostMeta; },
+  openNodeInfo, closeNodeInfo, setPathOverlay, clearPathOverlay,
+  RATE_MIN, RATE_MAX, DASH, DASH_DIR,
+  rateColor, normDpid, parseActions, getMatch, parsePortMap, installDashHook,
+  normalizeTopology, buildTopologyModel, detectGrid,
+
+  // 一把梭：把排查要用的东西一次性打出来，返回同一个对象
+  diag() {
+    const n = network;
+    const edgeCount = n && n.body && n.body.edges ? Object.keys(n.body.edges).length : "n/a";
+    const out = {
+      "vis.VERSION": (typeof vis !== "undefined" && vis.VERSION) || "(bundle 未导出)",
+      "network 存在": !!n,
+      "network.body 存在": !!(n && n.body),
+      "network.body 的键": n && n.body ? Object.keys(n.body).join(",") : "n/a",
+      "body.edges 类型": n && n.body && n.body.edges
+        ? Object.prototype.toString.call(n.body.edges) : "n/a",
+      "body.edges 数量": edgeCount,
+      "edges DataSet 数量": edges ? edges.getIds().length : "n/a",
+      "拓扑来源": topoSource || "(尚未获取)",
+      "布局模式": layoutMode,
+      "视图模式": view3d ? "立体" : "平面",
+      "节点详情": selectedNodeId || "(未选中)",
+      "路径高亮": pathOverlay
+        ? `${pathOverlay.nodes.length} 节点 / ${pathOverlay.edgeSet.size} 条有向边 · ${pathOverlay.visible ? "显示" : "隐藏"}${pathOverlay.applied ? " · 已应用" : ""}`
+        : "(无)",
+      "交换机 / 主机 / 物理链路 / 有向边": topoModel
+        ? `${topoModel.switches.length} / ${topoModel.hosts.length} / ${topoModel.physical.length} / ${topoModel.directed.length}`
+        : "n/a",
+      "主机来源": topoModel ? topoModel.hostSource : "n/a",
+      "flood_ready": topoModel ? topoModel.floodReady : "n/a",
+      "dashHookOk": dashHookOk,
+      "dashReason": dashReason,
+      "dashTries": dashTries,
+      "色阶": `${fmtRate(RATE_MIN)} → ${fmtRate(RATE_MAX)}（对数，固定量程）`,
+      "三档规则": "0=空闲灰静止 | 0<x<起点=青+滚动 | >=起点=按色阶+滚动",
+      "rateColor(98)": rateColor(98),
+      "rateColor(1e5)": rateColor(1e5),
+      "rateColor(1e7)": rateColor(1e7),
+      "活跃方向": [...activeEdges.entries()].map(([k, v]) => `${k} = ${Math.round(v)} B/s (${fmtRate(v)})`),
+      "虚线相位": [...dashPhase.entries()].map(([k, v]) => `${k} = ${v.toFixed(1)}`),
+    };
+
+    const e0 = n && n.body && n.body.edges ? Object.values(n.body.edges)[0] : null;
+    if (e0) {
+      out["Edge 包装对象的属性"] = Object.keys(e0).slice(0, 24).join(", ");
+      // 绘制方法在 e0.edgeType 的原型链上，不在包装对象自己身上
+      const t = e0.edgeType || e0;
+      const names = [];
+      let p = Object.getPrototypeOf(t), depth = 0;
+      while (p && depth < 6) {
+        const hit = Object.getOwnPropertyNames(p).filter((k) => /dash|bezier|_line|getViaNode|CircleData/i.test(k));
+        if (hit.length) names.push(`edgeType proto#${depth}: ${hit.join(", ")}`);
+        p = Object.getPrototypeOf(p);
+        depth++;
+      }
+      out["edgeType 原型链上的绘制方法"] = names.length ? names : "（没有找到，接管不可能成功）";
+    } else {
+      out["edgeType 原型链上的绘制方法"] = "拿不到 Edge 实例（body.edges 为空）";
+    }
+
+    console.log("=== __topo.diag() ===");
+    for (const [k, v] of Object.entries(out)) {
+      console.log("  %c" + k, "color:#e3a455", Array.isArray(v) ? v.join(" | ") : v);
+    }
+    return out;
+  },
+};
+
+boot();
+</script>
+</body>
+</html>

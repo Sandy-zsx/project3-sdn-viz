@@ -1,0 +1,1074 @@
+{
+  "ok": true,
+  "profile": "small",
+  "seed": 20261114,
+  "trace": "/home/lab/project3/results/traces/trace_20261114_light.json",
+  "trace_hash": "26bb675848dbc81cbeeb30e2ce71c30983e5447870dee8e369dd57c7428044db",
+  "tag": "light_capture",
+  "trace_duration_s": 45.352999999999994,
+  "flow_count": 12,
+  "strategies": [
+    "custom",
+    "mst",
+    "spf"
+  ],
+  "generated_at": "2026-11-19T20:38:44",
+  "rounds": [
+    {
+      "strategy": "spf",
+      "round": 1,
+      "started_at": "2026-11-19T20:35:56",
+      "ended_at": "2026-11-19T20:36:52",
+      "trace_hash": "26bb675848dbc81cbeeb30e2ce71c30983e5447870dee8e369dd57c7428044db",
+      "reset_util_before": 0.11861860292266048,
+      "final_util": 0.9867863592969607,
+      "samples": 55,
+      "peak_max_util": 73.3988687632758,
+      "p95_max_util": 73.1238314646334,
+      "mean_max_util": 38.69443898236614,
+      "mean_avg_util": 10.71385771904745,
+      "flows_seen": 12,
+      "mean_hops": 3.5,
+      "mean_switch_hops": 4.5,
+      "overcommit_flows": 0,
+      "compute_p50_ms": 0.21734300069510937,
+      "compute_p95_ms": 0.4243369996547699,
+      "compute_mean_ms": 0.24354541643212238,
+      "skipped": 0,
+      "errors": [],
+      "iperf": {
+        "client_reports": 12,
+        "missing_reports": 0,
+        "throughput_mbps_total": 32.88,
+        "lost_datagrams": 0,
+        "total_datagrams": 37073,
+        "loss_pct": 0.0
+      },
+      "ok": true,
+      "topology": {
+        "nodes": [
+          {
+            "id": "s1",
+            "name": "s1",
+            "type": "switch"
+          },
+          {
+            "id": "s2",
+            "name": "s2",
+            "type": "switch"
+          },
+          {
+            "id": "s3",
+            "name": "s3",
+            "type": "switch"
+          },
+          {
+            "id": "s4",
+            "name": "s4",
+            "type": "switch"
+          },
+          {
+            "id": "s5",
+            "name": "s5",
+            "type": "switch"
+          },
+          {
+            "id": "s6",
+            "name": "s6",
+            "type": "switch"
+          },
+          {
+            "id": "s7",
+            "name": "s7",
+            "type": "switch"
+          },
+          {
+            "id": "s8",
+            "name": "s8",
+            "type": "switch"
+          },
+          {
+            "id": "s9",
+            "name": "s9",
+            "type": "switch"
+          },
+          {
+            "id": "s10",
+            "name": "s10",
+            "type": "switch"
+          },
+          {
+            "id": "s11",
+            "name": "s11",
+            "type": "switch"
+          },
+          {
+            "id": "s12",
+            "name": "s12",
+            "type": "switch"
+          },
+          {
+            "id": "s13",
+            "name": "s13",
+            "type": "switch"
+          },
+          {
+            "id": "s14",
+            "name": "s14",
+            "type": "switch"
+          },
+          {
+            "id": "s15",
+            "name": "s15",
+            "type": "switch"
+          },
+          {
+            "id": "s16",
+            "name": "s16",
+            "type": "switch"
+          },
+          {
+            "id": "h1",
+            "name": "h1",
+            "type": "host"
+          },
+          {
+            "id": "h2",
+            "name": "h2",
+            "type": "host"
+          },
+          {
+            "id": "h3",
+            "name": "h3",
+            "type": "host"
+          },
+          {
+            "id": "h4",
+            "name": "h4",
+            "type": "host"
+          }
+        ],
+        "links": [
+          {
+            "id": "s2-s1",
+            "src": "s2",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s3",
+            "src": "s2",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s3-s4",
+            "src": "s3",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s3-s7",
+            "src": "s3",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s5-s1",
+            "src": "s5",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s5",
+            "src": "s6",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s7",
+            "src": "s6",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s2",
+            "src": "s6",
+            "dst": "s2",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s10",
+            "src": "s6",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s8",
+            "src": "s7",
+            "dst": "s8",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s11",
+            "src": "s7",
+            "dst": "s11",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s4",
+            "src": "s8",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s12",
+            "src": "s8",
+            "dst": "s12",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s9-s10",
+            "src": "s9",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s9-s5",
+            "src": "s9",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s10-s14",
+            "src": "s10",
+            "dst": "s14",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s11-s10",
+            "src": "s11",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s11-s12",
+            "src": "s11",
+            "dst": "s12",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s12-s16",
+            "src": "s12",
+            "dst": "s16",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s13-s14",
+            "src": "s13",
+            "dst": "s14",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s13-s9",
+            "src": "s13",
+            "dst": "s9",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s14-s15",
+            "src": "s14",
+            "dst": "s15",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s15-s16",
+            "src": "s15",
+            "dst": "s16",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s15-s11",
+            "src": "s15",
+            "dst": "s11",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h1-s1",
+            "src": "h1",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h2-s4",
+            "src": "h2",
+            "dst": "s4",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h3-s13",
+            "src": "h3",
+            "dst": "s13",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h4-s16",
+            "src": "h4",
+            "dst": "s16",
+            "type": "host",
+            "capacity_mbps": 10.0
+          }
+        ]
+      },
+      "csv": "/home/lab/project3/results/compare_small_20261114_light_capture_spf.csv"
+    },
+    {
+      "strategy": "mst",
+      "round": 1,
+      "started_at": "2026-11-19T20:36:52",
+      "ended_at": "2026-11-19T20:37:48",
+      "trace_hash": "26bb675848dbc81cbeeb30e2ce71c30983e5447870dee8e369dd57c7428044db",
+      "reset_util_before": 0.9867863592969607,
+      "final_util": 0.8090695298939483,
+      "samples": 55,
+      "peak_max_util": 73.40778309895659,
+      "p95_max_util": 73.25060800864964,
+      "mean_max_util": 39.28443688065288,
+      "mean_avg_util": 12.619012376100768,
+      "flows_seen": 12,
+      "mean_hops": 4.5,
+      "mean_switch_hops": 5.5,
+      "overcommit_flows": 0,
+      "compute_p50_ms": 0.08287799917161465,
+      "compute_p95_ms": 1.3989879991859198,
+      "compute_mean_ms": 0.22958291678999862,
+      "skipped": 0,
+      "errors": [],
+      "iperf": {
+        "client_reports": 12,
+        "missing_reports": 0,
+        "throughput_mbps_total": 32.88,
+        "lost_datagrams": 0,
+        "total_datagrams": 36844,
+        "loss_pct": 0.0
+      },
+      "ok": true,
+      "topology": {
+        "nodes": [
+          {
+            "id": "s1",
+            "name": "s1",
+            "type": "switch"
+          },
+          {
+            "id": "s2",
+            "name": "s2",
+            "type": "switch"
+          },
+          {
+            "id": "s3",
+            "name": "s3",
+            "type": "switch"
+          },
+          {
+            "id": "s4",
+            "name": "s4",
+            "type": "switch"
+          },
+          {
+            "id": "s5",
+            "name": "s5",
+            "type": "switch"
+          },
+          {
+            "id": "s6",
+            "name": "s6",
+            "type": "switch"
+          },
+          {
+            "id": "s7",
+            "name": "s7",
+            "type": "switch"
+          },
+          {
+            "id": "s8",
+            "name": "s8",
+            "type": "switch"
+          },
+          {
+            "id": "s9",
+            "name": "s9",
+            "type": "switch"
+          },
+          {
+            "id": "s10",
+            "name": "s10",
+            "type": "switch"
+          },
+          {
+            "id": "s11",
+            "name": "s11",
+            "type": "switch"
+          },
+          {
+            "id": "s12",
+            "name": "s12",
+            "type": "switch"
+          },
+          {
+            "id": "s13",
+            "name": "s13",
+            "type": "switch"
+          },
+          {
+            "id": "s14",
+            "name": "s14",
+            "type": "switch"
+          },
+          {
+            "id": "s15",
+            "name": "s15",
+            "type": "switch"
+          },
+          {
+            "id": "s16",
+            "name": "s16",
+            "type": "switch"
+          },
+          {
+            "id": "h1",
+            "name": "h1",
+            "type": "host"
+          },
+          {
+            "id": "h2",
+            "name": "h2",
+            "type": "host"
+          },
+          {
+            "id": "h3",
+            "name": "h3",
+            "type": "host"
+          },
+          {
+            "id": "h4",
+            "name": "h4",
+            "type": "host"
+          }
+        ],
+        "links": [
+          {
+            "id": "s2-s1",
+            "src": "s2",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s3",
+            "src": "s2",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s3-s4",
+            "src": "s3",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s3-s7",
+            "src": "s3",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s5-s1",
+            "src": "s5",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s5",
+            "src": "s6",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s7",
+            "src": "s6",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s2",
+            "src": "s6",
+            "dst": "s2",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s10",
+            "src": "s6",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s8",
+            "src": "s7",
+            "dst": "s8",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s11",
+            "src": "s7",
+            "dst": "s11",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s4",
+            "src": "s8",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s12",
+            "src": "s8",
+            "dst": "s12",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s9-s10",
+            "src": "s9",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s9-s5",
+            "src": "s9",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s10-s14",
+            "src": "s10",
+            "dst": "s14",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s11-s10",
+            "src": "s11",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s11-s12",
+            "src": "s11",
+            "dst": "s12",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s12-s16",
+            "src": "s12",
+            "dst": "s16",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s13-s14",
+            "src": "s13",
+            "dst": "s14",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s13-s9",
+            "src": "s13",
+            "dst": "s9",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s14-s15",
+            "src": "s14",
+            "dst": "s15",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s15-s16",
+            "src": "s15",
+            "dst": "s16",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s15-s11",
+            "src": "s15",
+            "dst": "s11",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h1-s1",
+            "src": "h1",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h2-s4",
+            "src": "h2",
+            "dst": "s4",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h3-s13",
+            "src": "h3",
+            "dst": "s13",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h4-s16",
+            "src": "h4",
+            "dst": "s16",
+            "type": "host",
+            "capacity_mbps": 10.0
+          }
+        ]
+      },
+      "csv": "/home/lab/project3/results/compare_small_20261114_light_capture_mst.csv"
+    },
+    {
+      "strategy": "custom",
+      "round": 1,
+      "started_at": "2026-11-19T20:37:48",
+      "ended_at": "2026-11-19T20:38:43",
+      "trace_hash": "26bb675848dbc81cbeeb30e2ce71c30983e5447870dee8e369dd57c7428044db",
+      "reset_util_before": 0.8090695298939483,
+      "final_util": 0.7521522791724379,
+      "samples": 55,
+      "peak_max_util": 73.4315273335493,
+      "p95_max_util": 73.18208516674231,
+      "mean_max_util": 39.39999417691841,
+      "mean_avg_util": 12.215449316489579,
+      "flows_seen": 12,
+      "mean_hops": 3.6666666666666665,
+      "mean_switch_hops": 4.666666666666667,
+      "overcommit_flows": 0,
+      "compute_p50_ms": 0.3217110000550747,
+      "compute_p95_ms": 1.4955599997192621,
+      "compute_mean_ms": 0.6067638335128626,
+      "skipped": 0,
+      "errors": [],
+      "iperf": {
+        "client_reports": 12,
+        "missing_reports": 0,
+        "throughput_mbps_total": 32.89,
+        "lost_datagrams": 0,
+        "total_datagrams": 36895,
+        "loss_pct": 0.0
+      },
+      "ok": true,
+      "topology": {
+        "nodes": [
+          {
+            "id": "s1",
+            "name": "s1",
+            "type": "switch"
+          },
+          {
+            "id": "s2",
+            "name": "s2",
+            "type": "switch"
+          },
+          {
+            "id": "s3",
+            "name": "s3",
+            "type": "switch"
+          },
+          {
+            "id": "s4",
+            "name": "s4",
+            "type": "switch"
+          },
+          {
+            "id": "s5",
+            "name": "s5",
+            "type": "switch"
+          },
+          {
+            "id": "s6",
+            "name": "s6",
+            "type": "switch"
+          },
+          {
+            "id": "s7",
+            "name": "s7",
+            "type": "switch"
+          },
+          {
+            "id": "s8",
+            "name": "s8",
+            "type": "switch"
+          },
+          {
+            "id": "s9",
+            "name": "s9",
+            "type": "switch"
+          },
+          {
+            "id": "s10",
+            "name": "s10",
+            "type": "switch"
+          },
+          {
+            "id": "s11",
+            "name": "s11",
+            "type": "switch"
+          },
+          {
+            "id": "s12",
+            "name": "s12",
+            "type": "switch"
+          },
+          {
+            "id": "s13",
+            "name": "s13",
+            "type": "switch"
+          },
+          {
+            "id": "s14",
+            "name": "s14",
+            "type": "switch"
+          },
+          {
+            "id": "s15",
+            "name": "s15",
+            "type": "switch"
+          },
+          {
+            "id": "s16",
+            "name": "s16",
+            "type": "switch"
+          },
+          {
+            "id": "h1",
+            "name": "h1",
+            "type": "host"
+          },
+          {
+            "id": "h2",
+            "name": "h2",
+            "type": "host"
+          },
+          {
+            "id": "h3",
+            "name": "h3",
+            "type": "host"
+          },
+          {
+            "id": "h4",
+            "name": "h4",
+            "type": "host"
+          }
+        ],
+        "links": [
+          {
+            "id": "s2-s1",
+            "src": "s2",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s2-s3",
+            "src": "s2",
+            "dst": "s3",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s3-s4",
+            "src": "s3",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s3-s7",
+            "src": "s3",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s5-s1",
+            "src": "s5",
+            "dst": "s1",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s5",
+            "src": "s6",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s7",
+            "src": "s6",
+            "dst": "s7",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s2",
+            "src": "s6",
+            "dst": "s2",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s6-s10",
+            "src": "s6",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s8",
+            "src": "s7",
+            "dst": "s8",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s7-s11",
+            "src": "s7",
+            "dst": "s11",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s4",
+            "src": "s8",
+            "dst": "s4",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s8-s12",
+            "src": "s8",
+            "dst": "s12",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s9-s10",
+            "src": "s9",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s9-s5",
+            "src": "s9",
+            "dst": "s5",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s10-s14",
+            "src": "s10",
+            "dst": "s14",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s11-s10",
+            "src": "s11",
+            "dst": "s10",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s11-s12",
+            "src": "s11",
+            "dst": "s12",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s12-s16",
+            "src": "s12",
+            "dst": "s16",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s13-s14",
+            "src": "s13",
+            "dst": "s14",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s13-s9",
+            "src": "s13",
+            "dst": "s9",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s14-s15",
+            "src": "s14",
+            "dst": "s15",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s15-s16",
+            "src": "s15",
+            "dst": "s16",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "s15-s11",
+            "src": "s15",
+            "dst": "s11",
+            "type": "switch",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h1-s1",
+            "src": "h1",
+            "dst": "s1",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h2-s4",
+            "src": "h2",
+            "dst": "s4",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h3-s13",
+            "src": "h3",
+            "dst": "s13",
+            "type": "host",
+            "capacity_mbps": 10.0
+          },
+          {
+            "id": "h4-s16",
+            "src": "h4",
+            "dst": "s16",
+            "type": "host",
+            "capacity_mbps": 10.0
+          }
+        ]
+      },
+      "csv": "/home/lab/project3/results/compare_small_20261114_light_capture_custom.csv"
+    }
+  ],
+  "comparison": {
+    "spf": {
+      "peak_max_util": 73.3988687632758,
+      "p95_max_util": 73.1238314646334,
+      "mean_max_util": 38.69443898236614,
+      "mean_avg_util": 10.71385771904745,
+      "mean_hops": 3.5,
+      "mean_switch_hops": 4.5,
+      "overcommit_flows": 0,
+      "flows_seen": 12,
+      "compute_p50_ms": 0.21734300069510937,
+      "compute_p95_ms": 0.4243369996547699,
+      "iperf_throughput_mbps": 32.88,
+      "iperf_loss_pct": 0.0,
+      "iperf_reports": 12,
+      "peak_change_vs_spf_pct": 0.0
+    },
+    "mst": {
+      "peak_max_util": 73.40778309895659,
+      "p95_max_util": 73.25060800864964,
+      "mean_max_util": 39.28443688065288,
+      "mean_avg_util": 12.619012376100768,
+      "mean_hops": 4.5,
+      "mean_switch_hops": 5.5,
+      "overcommit_flows": 0,
+      "flows_seen": 12,
+      "compute_p50_ms": 0.08287799917161465,
+      "compute_p95_ms": 1.3989879991859198,
+      "iperf_throughput_mbps": 32.88,
+      "iperf_loss_pct": 0.0,
+      "iperf_reports": 12,
+      "peak_change_vs_spf_pct": 0.012145058678677392
+    },
+    "custom": {
+      "peak_max_util": 73.4315273335493,
+      "p95_max_util": 73.18208516674231,
+      "mean_max_util": 39.39999417691841,
+      "mean_avg_util": 12.215449316489579,
+      "mean_hops": 3.6666666666666665,
+      "mean_switch_hops": 4.666666666666667,
+      "overcommit_flows": 0,
+      "flows_seen": 12,
+      "compute_p50_ms": 0.3217110000550747,
+      "compute_p95_ms": 1.4955599997192621,
+      "iperf_throughput_mbps": 32.89,
+      "iperf_loss_pct": 0.0,
+      "iperf_reports": 12,
+      "peak_change_vs_spf_pct": 0.04449465069935478
+    }
+  },
+  "repeatability": {}
+}

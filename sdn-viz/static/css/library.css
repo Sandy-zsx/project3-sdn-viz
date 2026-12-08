@@ -1,0 +1,154 @@
+/* 拓扑文件库：侧栏第 5 页签（路径 / 列表 / 详情 / 操作）。 */
+.spec-path-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.spec-path-value,
+.spec-meta-line code,
+.spec-file-path,
+.spec-detail code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  word-break: break-all;
+  user-select: text;
+}
+.spec-path-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text-main);
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.spec-meta-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.spec-meta-line > span {
+  flex: 0 0 auto;
+  min-width: 54px;
+}
+.spec-meta-line code {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text-main);
+}
+.spec-count {
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+}
+.spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 9px;
+}
+.spec-file {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-main);
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+.spec-file:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--line) 40%, transparent);
+}
+.spec-file.is-selected {
+  border-color: color-mix(in srgb, var(--path-fwd) 60%, var(--line));
+  background: color-mix(in srgb, var(--path-fwd) 10%, transparent);
+}
+.spec-file.is-invalid .spec-file-name { color: #e07070; }
+.spec-file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.spec-file-name {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  word-break: break-all;
+}
+.spec-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: flex-end;
+}
+.spec-badge {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--line);
+  color: var(--text-muted);
+}
+.spec-badge.active {
+  color: var(--ok, #4bbf8a);
+  border-color: color-mix(in srgb, var(--ok, #4bbf8a) 55%, var(--line));
+}
+.spec-badge.baseline {
+  color: var(--path-fwd, #d9a441);
+  border-color: color-mix(in srgb, var(--path-fwd, #d9a441) 55%, var(--line));
+}
+.spec-badge.invalid {
+  color: #e07070;
+  border-color: color-mix(in srgb, #e07070 55%, var(--line));
+}
+.spec-badge.p3 {
+  color: var(--path-fwd, #5d9fbd);
+  border-color: color-mix(in srgb, var(--path-fwd, #5d9fbd) 55%, var(--line));
+}
+.spec-file-meta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.spec-file-path {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+.spec-detail {
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--text-muted);
+}
+.spec-detail dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  margin: 0;
+}
+.spec-detail dt { color: var(--text-muted); }
+.spec-detail dd { margin: 0; color: var(--text-main); }
+.spec-detail .spec-detail-error { color: #e07070; }
+.ctl-btn.danger {
+  color: #e07070;
+  border-color: color-mix(in srgb, #e07070 45%, var(--line));
+}
+.ctl-btn.danger:disabled { opacity: 0.45; }
+body.is-editing .side-pane[data-side-pane="specs"] .spec-list,
+body.is-editing .side-pane[data-side-pane="specs"] .spec-detail { opacity: 0.6; }
+
+@media (max-width: 720px) {
+  .side-tab { font-size: 10px; letter-spacing: 0.04em; }
+  .ctl-buttons .ctl-btn { flex: 1 1 auto; }
+}

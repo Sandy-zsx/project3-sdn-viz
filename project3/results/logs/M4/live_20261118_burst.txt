@@ -1,0 +1,28 @@
+# 现场记录（逐字粘贴）：M4 burst，2026-11-18
+# 环境：Ryu 4.34 + Mininet 2.3.0 + OVS 2.17.12 + iperf 2.1.5
+# 命令：/opt/ryu-venv/bin/python /home/lab/project3/scripts/verify_m4_live.py --mode burst
+
+lab@ubuntu-vm:~$ /opt/ryu-venv/bin/python /home/lab/project3/scripts/verify_m4_live.py --mode burst
+PASS 拓扑就绪（16 交换机 / 4 主机）
+
+== M4-06/M4-07：Ryu 代理 + 20 流突发 ==
+PASS POST /api/traffic/start 返回生效配置
+PASS 重复 /start 返回 409
+PASS 活跃流达到 20 条（实际峰值 20）
+PASS 活跃流的 udp_dst 互不重复
+PASS 活跃流不超过 MAX_CONCURRENT_FLOWS
+PASS 引擎运行状态为 running
+NOTE stop 代理返回 503（2s 超时），轮询引擎直到清理完成
+PASS stop 后引擎状态清零
+PASS 控制器 active_flows=0
+PASS 默认目的流 64 条仍在
+PASS  s1 上没有残留 priority-200 数据流
+PASS 全部 16 台交换机无残留数据流
+PASS LLDP 规则仍在
+PASS  table-miss 仍在
+PASS 无 iperf 进程残留
+PASS 无僵尸 iperf
+NOTE reserved 带宽未在 M4 API 暴露；M5 指标 API 完成后再做“reserved=0”的现场断言。
+CLEANUP 引擎已停止，active_flows=0
+
+ALL M4 LIVE CHECKS PASSED

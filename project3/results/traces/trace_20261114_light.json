@@ -1,0 +1,106 @@
+{
+  "flows": [
+    {
+      "dst": "h3",
+      "duration_s": 6.875,
+      "id": "tr00001",
+      "rate_mbps": 3.293,
+      "src": "h4",
+      "t": 0.132
+    },
+    {
+      "dst": "h4",
+      "duration_s": 1.67,
+      "id": "tr00002",
+      "rate_mbps": 3.914,
+      "src": "h2",
+      "t": 1.283
+    },
+    {
+      "dst": "h2",
+      "duration_s": 2.489,
+      "id": "tr00003",
+      "rate_mbps": 3.088,
+      "src": "h4",
+      "t": 5.062
+    },
+    {
+      "dst": "h4",
+      "duration_s": 24.96,
+      "id": "tr00004",
+      "rate_mbps": 3.535,
+      "src": "h2",
+      "t": 6.276
+    },
+    {
+      "dst": "h2",
+      "duration_s": 13.234,
+      "id": "tr00005",
+      "rate_mbps": 3.328,
+      "src": "h4",
+      "t": 7.28
+    },
+    {
+      "dst": "h1",
+      "duration_s": 22.698,
+      "id": "tr00006",
+      "rate_mbps": 2.372,
+      "src": "h3",
+      "t": 9.325
+    },
+    {
+      "dst": "h3",
+      "duration_s": 2.481,
+      "id": "tr00007",
+      "rate_mbps": 1.222,
+      "src": "h2",
+      "t": 11.338
+    },
+    {
+      "dst": "h3",
+      "duration_s": 25.856,
+      "id": "tr00008",
+      "rate_mbps": 2.002,
+      "src": "h2",
+      "t": 11.578
+    },
+    {
+      "dst": "h2",
+      "duration_s": 4.714,
+      "id": "tr00009",
+      "rate_mbps": 1.529,
+      "src": "h4",
+      "t": 11.88
+    },
+    {
+      "dst": "h1",
+      "duration_s": 1.629,
+      "id": "tr00010",
+      "rate_mbps": 1.54,
+      "src": "h2",
+      "t": 12.495
+    },
+    {
+      "dst": "h2",
+      "duration_s": 31.56,
+      "id": "tr00011",
+      "rate_mbps": 2.172,
+      "src": "h4",
+      "t": 13.793
+    },
+    {
+      "dst": "h4",
+      "duration_s": 15.376,
+      "id": "tr00012",
+      "rate_mbps": 3.288,
+      "src": "h3",
+      "t": 14.119
+    }
+  ],
+  "profile": "small",
+  "rate_bounds_mbps": [
+    1.0,
+    4.0
+  ],
+  "seed": 20261114
+}

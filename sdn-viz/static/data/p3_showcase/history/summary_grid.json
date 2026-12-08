@@ -1,0 +1,77 @@
+{
+  "topology_id": "p3_grid4x4",
+  "source": "P3 results/scenarios (captured real runs)",
+  "signature": "sha256:c30344513802fe8a5a6f1dbf5a452511f11bc6a36e440cf34de7a7b5193da91d",
+  "loads": {
+    "heavy": {
+      "spf": {
+        "peak_max_util": 100.30202597210722,
+        "mean_max_util": 85.08048315163788,
+        "mean_avg_util": 28.4927157355036,
+        "mean_hops": 3.8275862068965516,
+        "mean_switch_hops": 4.827586206896552,
+        "overcommit_flows": 24,
+        "compute_p95_ms": 1.089097999036312,
+        "skipped": 0,
+        "errors": []
+      },
+      "mst": {
+        "peak_max_util": 100.10327757324671,
+        "mean_max_util": 85.0248779723172,
+        "mean_avg_util": 31.02819410738111,
+        "mean_hops": 4.448275862068965,
+        "mean_switch_hops": 5.448275862068965,
+        "overcommit_flows": 24,
+        "compute_p95_ms": 0.22476400062441826,
+        "skipped": 0,
+        "errors": []
+      },
+      "custom": {
+        "peak_max_util": 100.143450161549,
+        "mean_max_util": 84.89297998622213,
+        "mean_avg_util": 32.59511031035073,
+        "mean_hops": 4.785714285714286,
+        "mean_switch_hops": 5.785714285714286,
+        "overcommit_flows": 23,
+        "compute_p95_ms": 1.6468730010092258,
+        "skipped": 0,
+        "errors": []
+      }
+    },
+    "light": {
+      "spf": {
+        "peak_max_util": 73.3988687632758,
+        "mean_max_util": 38.69443898236614,
+        "mean_avg_util": 10.71385771904745,
+        "mean_hops": 3.5,
+        "mean_switch_hops": 4.5,
+        "overcommit_flows": 0,
+        "compute_p95_ms": 0.4243369996547699,
+        "skipped": 0,
+        "errors": []
+      },
+      "mst": {
+        "peak_max_util": 73.40778309895659,
+        "mean_max_util": 39.28443688065288,
+        "mean_avg_util": 12.619012376100768,
+        "mean_hops": 4.5,
+        "mean_switch_hops": 5.5,
+        "overcommit_flows": 0,
+        "compute_p95_ms": 1.3989879991859198,
+        "skipped": 0,
+        "errors": []
+      },
+      "custom": {
+        "peak_max_util": 73.4315273335493,
+        "mean_max_util": 39.39999417691841,
+        "mean_avg_util": 12.215449316489579,
+        "mean_hops": 3.6666666666666665,
+        "mean_switch_hops": 4.666666666666667,
+        "overcommit_flows": 0,
+        "compute_p95_ms": 1.4955599997192621,
+        "skipped": 0,
+        "errors": []
+      }
+    }
+  }
+}

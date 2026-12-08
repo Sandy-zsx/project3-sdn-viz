@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mininet 拓扑 · Ryu 流量监控</title>
+<!-- 本地优先；缺失时脚本会按 CDN 列表兜底，并给出明确报错 -->
+<script src="vis-network.min.js"></script>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --border:#30363d; --fg:#e6edf3; --dim:#8b949e;
+    --accent:#58a6ff; --hot:#f85149; --ok:#3fb950; --warn:#d29922;
+    --idle:#39414d;                     /* 空闲链路 */
+    --r-low:#22d3ee; --r-mid:#a78bfa; --r-high:#fb7185;   /* 速率色阶 青→紫→玫 */
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg);color:var(--fg);
+    font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+  }
+  #app{display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+
+  header{
+    grid-column:1/-1;grid-row:1;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+    padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--border);
+  }
+  header h1{font-size:15px;margin:0 8px 0 0;font-weight:600;white-space:nowrap}
+  header label{color:var(--dim);font-size:12px;white-space:nowrap}
+  input[type=text]{
+    background:#0d1117;border:1px solid var(--border);color:var(--fg);
+    border-radius:6px;padding:5px 8px;font:inherit;font-size:13px;
+  }
+  #api{width:230px}
+  #portmap{width:190px}
+  button{
+    background:#21262d;border:1px solid var(--border);color:var(--fg);
+    border-radius:6px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;
+  }
+  button:hover{background:#30363d}
+  button.primary{background:#1f6feb;border-color:#1f6feb}
+  button.primary:hover{background:#388bfd}
+
+  #net-wrap{position:relative;overflow:hidden;min-height:0;grid-column:1;grid-row:2}
+  #net{width:100%;height:100%;background:
+    radial-gradient(circle at 50% 45%, #111827 0%, var(--bg) 70%)}
+  #fatal{
+    position:absolute;inset:0;display:none;place-content:center;padding:40px;
+    text-align:center;background:#0d1117f2;color:var(--hot);
+    font-size:14px;line-height:2;z-index:10;
+  }
+  #fatal code{background:#21262d;color:var(--fg);padding:2px 6px;border-radius:4px}
+
+  aside{
+    grid-column:2;grid-row:2/4;
+    background:var(--panel);border-left:1px solid var(--border);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+
+  /* 底部流表区 */
+  #flows-panel{
+    grid-column:1;grid-row:3;
+    background:var(--panel);border-top:1px solid var(--border);
+    display:flex;flex-direction:column;max-height:240px;min-height:30px;
+  }
+  #flows-panel .bar{
+    display:flex;align-items:center;gap:10px;padding:6px 14px;
+    font-size:12px;color:var(--dim);cursor:pointer;user-select:none;flex:none;
+  }
+  #flows-panel .bar b{color:var(--fg);font-weight:600}
+  #flows-panel .bar .sp{flex:1}
+  #flows-panel .fbody{overflow:auto;border-top:1px solid var(--border)}
+  #flows-panel table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  #flows-panel th{
+    position:sticky;top:0;z-index:1;background:var(--panel);color:var(--dim);text-align:left;
+    font-weight:500;padding:4px 10px;border-bottom:1px solid var(--border);white-space:nowrap;
+  }
+  #flows-panel td{padding:3px 10px;border-bottom:1px solid #21262d;white-space:nowrap;color:var(--fg)}
+  #flows-panel td.num{text-align:right}
+  #flows-panel tr.hot td{background:rgba(88,166,255,.07)}
+  #flows-panel.collapsed .fbody{display:none}
+  #flows-panel.collapsed{max-height:30px}
+  .status{padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px}
+  .status .row{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+  .status .k{color:var(--dim)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--hot)} .dot.idle{background:var(--warn)}
+
+  #flows{padding:8px 14px;border-bottom:1px solid var(--border);overflow:auto;max-height:40%}
+  #flows table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  #flows th{color:var(--dim);text-align:left;font-weight:500;padding:3px 4px;border-bottom:1px solid var(--border)}
+  #flows td{padding:3px 4px;border-bottom:1px solid #21262d;color:var(--fg)}
+  #flows td.num{text-align:right;white-space:nowrap}
+  #flows td.dir{white-space:nowrap}
+  #flows td.port{color:var(--dim)}
+  .chip{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+  #log{flex:1;overflow:auto;padding:8px 14px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)}
+  #log .t{color:#484f58}
+  #log .warn{color:var(--warn)}
+  #log .err{color:var(--hot)}
+  #log .ok{color:var(--ok)}
+
+  .legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--dim)}
+  .legend i{display:inline-block;width:22px;height:3px;border-radius:2px;vertical-align:3px;margin-right:5px}
+  .ramp{display:inline-flex;align-items:center}
+  .ramp i{width:15px;border-radius:0;margin-right:0}
+  .ramp i:first-child{border-radius:2px 0 0 2px}
+  .ramp i:last-of-type{border-radius:0 2px 2px 0}
+  .ramp #ramp-label{margin-left:6px}
+  .hint{color:var(--dim);font-size:12px}
+  .chk{display:inline-flex;align-items:center;gap:5px;color:var(--dim);font-size:12px;cursor:pointer;user-select:none}
+  .chk input{accent-color:#1f6feb;margin:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Mininet 拓扑监控</h1>
+    <label>Ryu API</label>
+    <input id="api" type="text" value="http://localhost:8080" spellcheck="false" />
+    <label>端口映射</label>
+    <input id="portmap" type="text" value="1:1=h1,1:2=h2" spellcheck="false"
+           title="格式 dpid:端口=主机名，逗号分隔" />
+    <button id="apply" class="primary">应用并重连</button>
+    <button id="pause">暂停</button>
+    <label class="chk"><input id="anim" type="checkbox" checked />流动动画</label>
+    <span id="tick" class="hint">每 2 秒轮询</span>
+  </header>
+
+  <div id="net-wrap">
+    <div id="net"></div>
+    <div id="fatal"></div>
+  </div>
+
+  <section id="flows-panel">
+    <div class="bar" id="flows-bar">
+      <b>流表</b>
+      <span id="flow-total">0 条</span>
+      <span class="sp"></span>
+      <span id="flow-toggle">收起</span>
+    </div>
+    <div class="fbody">
+      <table>
+        <thead>
+          <tr>
+            <th>DPID</th><th>in_port</th><th>dl_src</th><th>dl_dst</th>
+            <th>actions</th><th class="num">byte_count</th><th class="num">priority</th>
+          </tr>
+        </thead>
+        <tbody id="flow-rows">
+          <tr><td colspan="7" style="color:#8b949e">暂无数据</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside>
+    <div class="status">
+      <div class="row"><span class="k">连接状态</span><span id="conn"><span class="dot idle"></span>等待中</span></div>
+      <div class="row"><span class="k">交换机</span><span id="sw-count">0</span></div>
+      <div class="row"><span class="k">流表项</span><span id="flow-count">0</span></div>
+      <div class="row"><span class="k">活跃方向</span><span id="active-count">0</span></div>
+      <div class="row"><span class="k">最近更新</span><span id="last-update">—</span></div>
+    </div>
+    <div class="legend">
+      <span class="ramp"><i style="background:var(--r-low)"></i><i style="background:var(--r-mid)"></i><i style="background:var(--r-high)"></i><span id="ramp-label">…</span></span>
+      <span><i style="background:var(--idle)"></i>无流量（虚线静止）</span>
+      <span class="hint">低于色阶起点仍显示青色，只要本轮有增量</span>
+      <span class="hint">虚线滚动方向 = 数据流向</span>
+    </div>
+    <div id="flows">
+      <table>
+        <thead>
+          <tr><th>方向</th><th>端口</th><th class="num">速率</th></tr>
+        </thead>
+        <tbody id="flows-body">
+          <tr><td colspan="3" style="color:#8b949e">暂无数据</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="log"></div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------ *
+ * 配置
+ * ------------------------------------------------------------------ */
+const POLL_MS = 2000;              // 轮询间隔
+const FETCH_TIMEOUT = 1500;        // 单次请求超时，避免请求堆积
+
+const $ = (id) => document.getElementById(id);
+
+// 页面由 serve.py 提供时，同源就是代理地址，不用手填；file:// 直接打开才回退到 Ryu 默认端口
+function defaultApi() {
+  if (location.protocol === "http:" || location.protocol === "https:") return location.origin;
+  return "http://localhost:8080";
+}
+
+let apiBase = defaultApi();
+let portMap = {};                  // { dpid: { port: 'h1' } }
+
+$("api").value = apiBase;
+
+/* ------------------------------------------------------------------ *
+ * 工具函数
+ * ------------------------------------------------------------------ */
+
+// Ryu 的 dpid 可能是数字、十进制字符串，也可能是 16 位十六进制串，统一成十进制字符串
+function normDpid(d) {
+  if (d === null || d === undefined) return "";
+  if (typeof d === "number") return String(d);
+  const s = String(d).trim();
+  if (/^0x[0-9a-f]+$/i.test(s)) return String(parseInt(s, 16));
+  if (/^\d+$/.test(s)) return String(parseInt(s, 10));
+  if (/^[0-9a-f]{1,16}$/i.test(s)) return String(parseInt(s, 16));
+  return s;
+}
+
+// 解析 "1:1=h1,1:2=h2" -> { '1': { 1: 'h1', 2: 'h2' } }
+function parsePortMap(str) {
+  const map = {};
+  str.split(",").forEach((item) => {
+    const m = item.trim().match(/^([^:=\s]+):(\d+)\s*=\s*(\S+)$/);
+    if (!m) return;
+    const dpid = normDpid(m[1]);
+    const port = Number(m[2]);
+    if (!map[dpid]) map[dpid] = {};
+    map[dpid][port] = m[3];
+  });
+  return map;
+}
+
+// 兼容两种返回格式：match 嵌套在 f.match 里，或平铺在顶层
+function getMatch(f) {
+  const m = Object.assign({}, f.match || {});
+  if (m.in_port === undefined && f.in_port !== undefined) m.in_port = f.in_port;
+  return m;
+}
+
+// 兼容 "OUTPUT:2" 字符串和 { type:'OUTPUT', port:2 } 两种 actions 表示
+function parseActions(actions) {
+  const ports = [];
+  (actions || []).forEach((a) => {
+    let p;
+    if (typeof a === "string") {
+      const m = a.match(/^OUTPUT:(\d+)$/i);
+      if (m) p = Number(m[1]);
+    } else if (a && typeof a === "object") {
+      if (String(a.type || "").toUpperCase() === "OUTPUT") p = Number(a.port);
+    }
+    // 过滤保留端口（FLOOD/ALL/CONTROLLER/LOCAL/IN_PORT 等，>= 0xffff0000）
+    if (Number.isInteger(p) && p >= 0 && p < 0xffff0000) ports.push(p);
+  });
+  return ports;
+}
+
+// 稳定的流标识，用来跟踪两次轮询之间的 byte_count 增量
+function flowKey(dpid, f) {
+  return [dpid, f.table_id, f.priority, f.cookie, JSON.stringify(getMatch(f))].join("|");
+}
+
+function fmtRate(bytesPerSec) {
+  const bps = bytesPerSec * 8;
+  if (bps >= 1e9) return (bps / 1e9).toFixed(2) + " Gbps";
+  if (bps >= 1e6) return (bps / 1e6).toFixed(2) + " Mbps";
+  if (bps >= 1e3) return (bps / 1e3).toFixed(1) + " Kbps";
+  return Math.round(bps) + " bps";
+}
+
+function fmtTime(d) {
+  return d.toTimeString().slice(0, 8);
+}
+
+/* ------------------------------------------------------------------ *
+ * 速率色阶：青 #22d3ee → 紫 #a78bfa → 玫 #fb7185（对数区间插值）
+ * ------------------------------------------------------------------ */
+const RAMP = [[0x22, 0xd3, 0xee], [0xa7, 0x8b, 0xfa], [0xfb, 0x71, 0x85]];
+// 固定对数色阶，两个端点会写在图例上，看到颜色就能反推量级。
+// （之前那版"跟随峰值自适应"的毛病是：同一个颜色在不同时刻含义不同，没法反推。）
+// 单位是 B/s（内部计算和表格用的单位），括号里是换算后的比特率。
+// 三档显示规则：
+//   速率 = 0              → 空闲灰 + 虚线静止
+//   0 < 速率 < RATE_MIN   → 青色（最低色阶）+ 虚线滚动   ← rateColor 会钳到起点色
+//   速率 >= RATE_MIN      → 按色阶着色 + 虚线滚动
+// 也就是说 RATE_MIN 既是色阶起点、也是「青色带」的上界；
+// 只有速率恰好为 0 才算空闲——低于起点的流量一律保持青色，不当作没流量。
+const RATE_MIN = 12500;     // 100 Kbps → 青
+const RATE_MAX = 1.25e9;    // 10 Gbps  → 玫   （5 个数量级）
+
+function rateColor(rate) {
+  const lo = Math.log10(RATE_MIN), hi = Math.log10(RATE_MAX);
+  let t = (Math.log10(Math.max(rate, RATE_MIN)) - lo) / (hi - lo);
+  t = Math.min(1, Math.max(0, t));                 // 钳到 [0,1]
+  const seg = t < 0.5 ? 0 : 1;
+  const k = t < 0.5 ? t / 0.5 : (t - 0.5) / 0.5;
+  const a = RAMP[seg], b = RAMP[seg + 1];
+  return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, "0")).join("");
+}
+
+/* ------------------------------------------------------------------ *
+ * 有向边：一条物理链路拆成两条，各自独立计时
+ *   s{dpid}:{port}:in  主机 → 交换机   对应流表的 match.in_port
+ *   s{dpid}:{port}:out 交换机 → 主机   对应流表的 actions OUTPUT
+ * ------------------------------------------------------------------ */
+const IDLE_COLOR = "#39414d";
+const IDLE_WIDTH = 1.2;
+// 活跃边统一宽度：量级交给颜色和数字表达。
+// （原来按 log(速率) 缩放，但它在 56 Kbps 左右就顶到上限，
+//   之后所有速率都是同一个粗细——等于一个不携带信息的二值通道。）
+const ACTIVE_WIDTH = 4;
+
+const edgeIdIn = (dpid, port) => `s${dpid}:${port}:in`;
+const edgeIdOut = (dpid, port) => `s${dpid}:${port}:out`;
+
+// 空闲时箭头小一点，有流量时放大（scaleFactor 在 poll 里改）
+function arrowAt(scale) {
+  return { middle: { enabled: true, scaleFactor: scale, type: "arrow" } };
+}
+
+/* ------------------------------------------------------------------ *
+ * 日志
+ * ------------------------------------------------------------------ */
+function log(msg, cls) {
+  const el = $("log");
+  const line = document.createElement("div");
+  line.innerHTML = `<span class="t">${fmtTime(new Date())}</span> <span class="${cls || ""}">${msg}</span>`;
+  el.appendChild(line);
+  while (el.childNodes.length > 120) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ------------------------------------------------------------------ *
+ * 网络图
+ * ------------------------------------------------------------------ */
+const netEl = $("net");
+
+// 这些要等 vis.js 确认可用后才能创建，所以先留空、由 initNetwork() 赋值
+let nodes = null;
+let edges = null;
+let network = null;
+
+// vis-network 9.x 的顶层导出是 vis.Network / vis.DataSet；
+// 只有老的 vis.js 4.x 才是 vis.network.Network / vis.data.DataSet。两种都认。
+function visCtor(kind) {
+  if (typeof vis === "undefined") return null;
+  if (kind === "Network") return vis.Network || (vis.network && vis.network.Network) || null;
+  return vis.DataSet || (vis.data && vis.data.DataSet) || null;
+}
+
+function initNetwork() {
+  const Network = visCtor("Network");
+  const DataSet = visCtor("DataSet");
+  nodes = new DataSet();
+  edges = new DataSet();
+
+  network = new Network(
+    netEl,
+    { nodes, edges },
+    {
+      physics: false,
+      interaction: { hover: true, dragNodes: false },
+      nodes: { borderWidth: 2, font: { color: "#e6edf3", size: 15, face: "system-ui" } },
+      groups: {
+        host: {
+          shape: "box",
+          margin: 12,
+          color: { background: "#0d419d", border: "#58a6ff", highlight: { background: "#0d419d", border: "#79c0ff" } },
+          font: { color: "#e6edf3", size: 15 },
+        },
+        switch: {
+          shape: "diamond",
+          size: 34,
+          color: { background: "#21262d", border: "#8b949e", highlight: { background: "#21262d", border: "#58a6ff" } },
+          font: { color: "#e6edf3", size: 15 },
+        },
+      },
+      edges: {
+        width: 2,
+        smooth: false,
+        color: { color: "#484f58", highlight: "#58a6ff" },
+        font: { color: "#8b949e", size: 11, strokeWidth: 0, align: "middle" },
+      },
+    }
+  );
+}
+
+// 主机节点位置固定（相对于其所属交换机）
+const HOST_OFFSET = { 0: [-190, 0], 1: [190, 0], 2: [-190, 130], 3: [190, 130] };
+
+function ensureNode(id, label, group, x, y) {
+  if (nodes.get(id)) {
+    nodes.update({ id, label });
+    return false;
+  }
+  nodes.add({ id, label, group, x, y, fixed: true });
+  return true;
+}
+
+// 两条弧都用 curvedCW：vis 在 from→to 坐标系里算弧线，端点一对调就自动翻到另一侧；
+// 一条 CW 一条 CCW 反而会叠在同一侧（已按 vis 的公式逐点复算确认）
+function ensureEdge(id, from, to, curve) {
+  if (edges.get(id)) return false;
+  edges.add({
+    id, from, to,
+    smooth: { enabled: true, type: curve, roundness: 0.24 },
+    arrows: arrowAt(0.45),
+    dashes: false,
+    color: { color: IDLE_COLOR, highlight: "#58a6ff" },
+    width: IDLE_WIDTH,
+  });
+  return true;
+}
+
+// 根据当前发现的 dpid 和端口映射，增量同步拓扑结构
+function syncTopology(dpids) {
+  const wanted = new Set();
+
+  dpids.forEach((dpid, i) => {
+    const swId = "s" + dpid;
+    ensureNode(swId, "s" + dpid, "switch", 0, i * 200);
+    wanted.add(swId);
+
+    const ports = portMap[dpid] || {};
+    Object.keys(ports)
+      .map(Number)
+      .sort((a, b) => a - b)
+      .forEach((port, j) => {
+        const host = ports[port];
+        if (!nodes.get(host)) {
+          const off = HOST_OFFSET[j % Object.keys(HOST_OFFSET).length];
+          ensureNode(host, host, "host", off[0], i * 200 + off[1]);
+        }
+        // 一条物理链路 → 两条有向边，来回各画一条弧。
+        // 两条都用 curvedCW：vis 是在 from→to 坐标系里算弧线的，端点一对调就自动翻到另一侧，
+        // 若一条 CW 一条 CCW 反而会叠在同一侧。
+        const eIn = edgeIdIn(dpid, port);
+        const eOut = edgeIdOut(dpid, port);
+        ensureEdge(eIn, host, swId, "curvedCW");    // 主机 → 交换机
+        ensureEdge(eOut, swId, host, "curvedCW");   // 交换机 → 主机
+        wanted.add(host);
+        wanted.add(eIn);
+        wanted.add(eOut);
+      });
+  });
+
+  // 清理已经消失的节点/边（不碰手动添加的内容，因为这张图完全由这里管理）
+  nodes.getIds().forEach((id) => {
+    if (!wanted.has(id)) {
+      edges.getIds().forEach((eid) => {
+        const e = edges.get(eid);
+        if (e.from === id || e.to === id) edges.remove(eid);
+      });
+      nodes.remove(id);
+    }
+  });
+  edges.getIds().forEach((eid) => {
+    if (!wanted.has(eid)) edges.remove(eid);
+  });
+}
+
+// 重置成空闲态：细灰线、无虚线；节点也回到本色
+function resetEdgeStyles() {
+  edges.getIds().forEach((eid) => {
+    edges.update({
+      id: eid,
+      color: { color: IDLE_COLOR, highlight: "#58a6ff" },
+      width: IDLE_WIDTH,
+      label: "",
+      dashes: false,
+      arrows: arrowAt(0.45),
+    });
+  });
+  nodes.getIds().forEach((id) => {
+    const n = nodes.get(id);
+    if (n.group === "host") {
+      nodes.update({ id, borderWidth: 2, color: { background: "#0d419d", border: "#58a6ff" } });
+    } else {
+      nodes.update({ id, borderWidth: 2, color: { background: "#21262d", border: "#8b949e" } });
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * 采集
+ * ------------------------------------------------------------------ */
+
+let prevBytes = new Map();   // flowKey -> byte_count 上一次的值
+let inFlight = false;
+let paused = false;
+
+/* 虚线流动：每条有向边维护自己的相位，只让活跃边动 */
+const DASH = { length: 9, gap: 5 };
+const DASH_PERIOD = DASH.length + DASH.gap;
+// vis 的路径是从 fromPoint 画到 toPoint；canvas 的 lineDashOffset 增大时虚线朝路径
+// 起点退，所以取负号才让它朝 from→to 流。若发现滚反了，把这里改成 +1。
+const DASH_DIR = -1;
+
+const dashPhase = new Map();    // 有向边 id -> 虚线偏移
+const activeEdges = new Map();  // 有向边 id -> bytes/s（本轮活跃的）
+
+// vis 的 dashes 只认布尔或数组（数组 = dash pattern），对象形式会被忽略
+function dashArray() { return [DASH.length, DASH.gap]; }
+
+async function getJSON(path) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
+  try {
+    const res = await fetch(apiBase + path, { signal: ctrl.signal, headers: { Accept: "application/json" } });
+    if (!res.ok) {
+      // 代理会把上游故障写成 {"error": "..."}，把它带出来，别只剩一句 HTTP 502
+      let detail = "";
+      try {
+        const j = await res.json();
+        if (j && j.error) detail = "：" + j.error;
+      } catch (e) { /* 上游返回的不是 JSON，忽略 */ }
+      throw new Error(`HTTP ${res.status} ${res.statusText}${detail}`);
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function setConn(state, text) {
+  const dotCls = state === "ok" ? "ok" : state === "bad" ? "bad" : "idle";
+  $("conn").innerHTML = `<span class="dot ${dotCls}"></span>${text}`;
+}
+
+async function poll() {
+  if (inFlight) return;               // 上一轮还没回来就跳过，避免请求堆积
+  inFlight = true;
+  try {
+    const rawSwitches = await getJSON("/stats/switches");
+    const dpids = (rawSwitches || []).map(normDpid);
+
+    if (dpids.length === 0) {
+      setConn("idle", "已连接，无交换机");
+      syncTopology([]);
+      activeEdges.clear();
+      dashPhase.clear();
+      $("sw-count").textContent = "0";
+      $("flow-count").textContent = "0";
+      $("active-count").textContent = "0";
+      $("flows-body").innerHTML = `<tr><td colspan="3" style="color:#8b949e">没有交换机接入 Ryu</td></tr>`;
+      $("flow-total").textContent = "0 条";
+      $("flow-rows").innerHTML = `<tr><td colspan="7" style="color:#8b949e">没有交换机接入 Ryu</td></tr>`;
+      $("last-update").textContent = fmtTime(new Date());
+      return;
+    }
+
+    setConn("ok", "已连接");
+
+    // 并发拉取每个交换机的流表
+    const results = await Promise.all(
+      dpids.map(async (dpid) => {
+        try {
+          const data = await getJSON("/stats/flow/" + dpid);
+          // Ryu 返回 {"1": [ {...}, ... ]}，键是 dpid；取第一个键更稳妥
+          const key = Object.keys(data || {})[0];
+          return { dpid, flows: (key !== undefined && data[key]) || [] };
+        } catch (err) {
+          log(`拉取 dpid=${dpid} 流表失败：${err.message}`, "warn");
+          return { dpid, flows: [] };
+        }
+      })
+    );
+
+    syncTopology(dpids);
+    resetEdgeStyles();
+
+    // 有边之后才拿得到 edgeType 原型。首次可能拿不到（vis 还没处理完数据），
+    // 所以失败不锁死，后续轮询继续试，试满 15 次才罢休。
+    if (!dashHookOk && dashTries < 15) {
+      dashTries++;
+      dashReason = installDashHook();
+      dashHookOk = dashReason.indexOf("ok") === 0;
+      if (dashHookOk) log(`虚线流动已接管（${dashReason}）`, "ok");
+      else if (dashTries >= 15) log(`虚线流动不可用：${dashReason}，虚线将静止显示`, "warn");
+    }
+
+    const now = Date.now();
+    const intervalSec = POLL_MS / 1000;
+    const nextBytes = new Map();
+    const edgeRate = new Map();       // 有向边 id -> bytes/s
+    const seenKeys = new Set();
+    const flowRows = [];              // 底部流表区的数据
+    let flowCount = 0;
+
+    results.forEach(({ dpid, flows }) => {
+      flowCount += flows.length;
+      flows.forEach((f) => {
+        const key = flowKey(dpid, f);
+        seenKeys.add(key);
+        const bytes = Number(f.byte_count || 0);
+        const before = prevBytes.get(key);
+        // before 未定义说明是新流；bytes < before 说明计数器重置
+        const delta = before === undefined ? 0 : Math.max(0, bytes - before);
+        nextBytes.set(key, bytes);
+
+        const match = getMatch(f);
+        const inPort = match.in_port;
+        const outPorts = parseActions(f.actions);
+        const rate = delta / intervalSec;
+
+        // 方向还原：in_port 的包是「主机 → 交换机」，OUTPUT 的包是「交换机 → 主机」。
+        // 所以 h1→h2 的流（in_port=1, OUTPUT:2）只会点亮 s1:1:in 和 s1:2:out，
+        // 反向的 s1:1:out / s1:2:in 保持空闲。
+        if (rate > 0) {
+          if (Number.isInteger(inPort)) {
+            const eid = edgeIdIn(dpid, inPort);
+            if (edges.get(eid)) edgeRate.set(eid, Math.max(edgeRate.get(eid) || 0, rate));
+          }
+          outPorts.forEach((p) => {
+            const eid = edgeIdOut(dpid, p);
+            if (edges.get(eid)) edgeRate.set(eid, Math.max(edgeRate.get(eid) || 0, rate));
+          });
+        }
+
+        // 底部流表：Ryu 的 match_to_str 会把 eth_src/eth_dst 映射成 dl_src/dl_dst
+        flowRows.push({
+          dpid,
+          inPort: Number.isInteger(inPort) ? inPort : null,
+          src: match.dl_src || match.eth_src || null,
+          dst: match.dl_dst || match.eth_dst || null,
+          actions: (f.actions || []).join(" "),
+          bytes: Number(f.byte_count || 0),
+          priority: f.priority,
+          rate,
+        });
+      });
+    });
+
+    // 计数器里已经不存在的流（老化删除）从缓存里清掉，防止无限增长
+    prevBytes = new Map([...nextBytes].filter(([k]) => seenKeys.has(k)));
+
+    // 上色：只要本轮有增量（rate > 0）就算有流量。
+    // 低于 RATE_MIN 的由 rateColor 自行钳到青色，所以「慢」和「没流量」是不同的样子。
+    const hotNodes = new Map();       // nodeId -> 颜色（正在发包的那个端点）
+    let activeCount = 0;
+    activeEdges.clear();
+    edgeRate.forEach((rate, eid) => {
+      if (rate <= 0) return;
+      activeCount++;
+      activeEdges.set(eid, rate);
+      const c = rateColor(rate);
+      edges.update({
+        id: eid,
+        color: { color: c, highlight: c },
+        width: ACTIVE_WIDTH,
+        label: fmtRate(rate),
+        dashes: dashArray(),
+        arrows: arrowAt(0.9),
+        // 不加 shadow：同色辉光在青色上几乎看不见、在玫红上却很扎眼，
+        // 会让两个状态看起来不是一套样式。统一保持平坦。
+      });
+      const e = edges.get(eid);
+      const prev = hotNodes.get(e.from);
+      if (!prev || rate > prev.rate) hotNodes.set(e.from, { rate, color: c });
+    });
+    hotNodes.forEach((v, id) => {
+      const n = nodes.get(id);
+      if (!n) return;
+      nodes.update({
+        id,
+        borderWidth: 3,
+        color: n.group === "host"
+          ? { background: "#0d419d", border: v.color }
+          : { background: "#21262d", border: v.color },
+      });
+    });
+
+    // 面板
+    $("sw-count").textContent = String(dpids.length);
+    $("flow-count").textContent = String(flowCount);
+    $("active-count").textContent = String(activeCount);
+    $("last-update").textContent = fmtTime(new Date());
+
+    // 表格：列出全部有向链路（空闲的也列，灰色），活跃的排前面
+    const linkRows = [];
+    dpids.forEach((dpid) => {
+      const sw = "s" + dpid;
+      const ports = portMap[dpid] || {};
+      Object.keys(ports)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .forEach((port) => {
+          const host = ports[port];
+          linkRows.push({ dir: `${host} → ${sw}`, port, rate: edgeRate.get(edgeIdIn(dpid, port)) || 0 });
+          linkRows.push({ dir: `${sw} → ${host}`, port, rate: edgeRate.get(edgeIdOut(dpid, port)) || 0 });
+        });
+    });
+    linkRows.sort((a, b) => b.rate - a.rate || a.dir.localeCompare(b.dir));
+
+    $("flows-body").innerHTML = linkRows.length
+      ? linkRows
+          .map((r) => {
+            const live = r.rate > 0;                // 与图上同一条规则：只有 0 才是空闲
+            const c = live ? rateColor(r.rate) : IDLE_COLOR;
+            const val = r.rate > 0 ? fmtRate(r.rate) : "—";
+            return (
+              `<tr><td class="dir">${r.dir}</td><td class="port">${r.port}</td>` +
+              `<td class="num"><span class="chip" style="background:${c}"></span>` +
+              `<span style="color:${live ? c : "#8b949e"}">${val}</span></td></tr>`
+            );
+          })
+          .join("")
+      : `<tr><td colspan="3" style="color:#8b949e">端口映射为空</td></tr>`;
+
+    // 底部流表：按 byte_count 降序，有流量的自然排前面
+    flowRows.sort((a, b) => b.bytes - a.bytes);
+    const shown = flowRows.slice(0, 200);
+    $("flow-total").textContent =
+      flowRows.length + " 条" + (flowRows.length > shown.length ? `（只显示前 ${shown.length}）` : "");
+    $("flow-rows").innerHTML = shown.length
+      ? shown
+          .map((r) => {
+            const live = r.rate > 0;
+            const dot = live
+              ? `<span class="chip" style="background:${rateColor(r.rate)}"></span>` : "";
+            return (
+              `<tr class="${live ? "hot" : ""}">` +
+              `<td>${dot}${r.dpid}</td>` +
+              `<td>${r.inPort === null ? "—" : r.inPort}</td>` +
+              `<td>${r.src || "—"}</td>` +
+              `<td>${r.dst || "—"}</td>` +
+              `<td>${r.actions || "—"}</td>` +
+              `<td class="num">${r.bytes.toLocaleString("en-US")}</td>` +
+              `<td class="num">${r.priority === undefined ? "—" : r.priority}</td>` +
+              `</tr>`
+            );
+          })
+          .join("")
+      : `<tr><td colspan="7" style="color:#8b949e">流表为空</td></tr>`;
+
+    $("tick").textContent = `每 ${POLL_MS / 1000} 秒轮询 · ${new Date().getTime() - now} ms`;
+  } catch (err) {
+    const isNetwork = err.name === "AbortError" || /Failed to fetch|NetworkError|Load failed/i.test(err.message);
+    setConn("bad", "连接失败");
+    log(
+      isNetwork
+        ? `请求 ${apiBase} 失败：无法访问。检查 Ryu 是否启动、API 地址是否正确、以及 CORS 限制（见页面下方说明）`
+        : `轮询出错：${err.message}`,
+      "err"
+    );
+  } finally {
+    inFlight = false;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 虚线滚动动画：只改活跃边的 dashes.offset
+ * ------------------------------------------------------------------ */
+const FRAME_MS = 33;            // ~30fps，够顺滑又不至于把画布烤熟
+let animOn = true;
+let dashRaf = null;
+let dashLast = 0;
+let dashHookOk = false;         // 是否接管成功
+let dashTries = 0;              // 已尝试次数（失败会重试，不一次性锁死）
+let dashReason = "(尚未尝试)";  // 最近一次结果，供 Console 排查
+
+// 速率越高越急；纯观感，不表示精确倍数
+function dashSpeed(rate) {
+  return DASH_DIR * (6 + Math.min(26, Math.log10(rate + 10) * 9));
+}
+
+function dashLoop(ts) {
+  dashRaf = requestAnimationFrame(dashLoop);
+  if (ts - dashLast < FRAME_MS) return;
+  const dt = Math.min(0.1, (ts - dashLast) / 1000);   // 钳住切回标签页时的大跳
+  dashLast = ts;
+  // 没有活跃边、已暂停、或标签页在后台：不产生任何重绘
+  if (!animOn || paused || document.hidden || activeEdges.size === 0) return;
+  if (!network) return;
+  activeEdges.forEach((rate, eid) => {
+    // 取模保持相位有界；模数正好是虚线周期，视觉上完全连续
+    const off = (dashPhase.get(eid) || 0) + dashSpeed(rate) * dt;
+    dashPhase.set(eid, off % DASH_PERIOD);
+  });
+  network.redraw();   // 相位变了，让 vis 重画一帧
+}
+
+// vis 把 lineDashOffset 写死在 0，没有提供让虚线动起来的接口，
+// 所以这里替换掉 _drawDashedLine，唯一改动是读取我们自己的相位。
+//
+// 关键：绘制方法不在 body.edges 的包装对象上，而在每个边的 .edgeType 原型链上。
+//   body.edges[id]  ← Edge 包装对象（options / from / to / draw）
+//     └ .edgeType  proto#0 → _line
+//                  proto#1 → _bezierCurve
+//                  proto#2 → _drawDashedLine   ← 要打补丁的是这一层
+// 从包装对象开始找会一路走到 Object.prototype 然后失败（这正是之前报
+// "原型链上找不到" 的原因，跟 vis 版本无关）。
+function installDashHook() {
+  try {
+    if (!network || !network.body || !network.body.edges) return "network.body.edges 不可用";
+    const list = Object.values(network.body.edges);
+    if (!list.length) return "body.edges 还是空的";
+
+    const owners = [];
+    list.forEach((e) => {
+      const t = e.edgeType || e;            // 绘制实现在 edgeType 上
+      let owner = Object.getPrototypeOf(t);
+      while (owner && !Object.prototype.hasOwnProperty.call(owner, "_drawDashedLine")) {
+        owner = Object.getPrototypeOf(owner);
+      }
+      // 同一种边共享原型，去重；不同边类型（曲线/直线）各有各的原型，都要打
+      if (owner && owners.indexOf(owner) < 0) owners.push(owner);
+    });
+    if (!owners.length) return "edgeType 原型链上找不到 _drawDashedLine";
+
+    owners.forEach((owner) => {
+      const orig = owner._drawDashedLine;
+      owner._drawDashedLine = function (ctx, opts, viaNode) {
+        if (this.from === this.to) return orig.call(this, ctx, opts, viaNode);  // 自环走原逻辑
+        if (viaNode === undefined && typeof this.getViaNode === "function") viaNode = this.getViaNode();
+        // this 是 edgeType 实例（每条边一个），id 从它或它的 options 上取
+        const id = this.id !== undefined ? this.id : (this.options && this.options.id);
+        ctx.lineCap = "round";
+        ctx.save();
+        ctx.setLineDash(Array.isArray(opts.dashes) ? opts.dashes : dashArray());
+        ctx.lineDashOffset = dashPhase.get(id) || 0;   // ← 与原实现的唯一差异
+        this._bezierCurve(ctx, opts, viaNode);
+        ctx.setLineDash([0]);
+        ctx.lineDashOffset = 0;
+        ctx.restore();
+      };
+    });
+    return "ok:" + owners.length;
+  } catch (e) {
+    return "异常：" + (e && e.message);
+  }
+}
+
+function startDashAnimation() {
+  // node 测试环境没有 requestAnimationFrame，静默跳过
+  if (typeof requestAnimationFrame !== "function" || dashRaf) return;
+  dashRaf = requestAnimationFrame(dashLoop);
+}
+
+/* ------------------------------------------------------------------ *
+ * vis.js 加载：本地优先，CDN 兜底，失败要看得见
+ * ------------------------------------------------------------------ */
+function loadScript(url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    const timer = setTimeout(() => { s.remove(); reject(new Error("加载超时")); }, timeoutMs);
+    s.src = url;
+    s.onload = () => { clearTimeout(timer); resolve(); };
+    s.onerror = () => { clearTimeout(timer); s.remove(); reject(new Error("请求失败")); };
+    document.head.appendChild(s);
+  });
+}
+
+async function ensureVis(timeoutMs = 8000) {
+  if (typeof vis !== "undefined") return "local";   // 同目录的 vis-network.min.js 已生效
+  const cdns = [
+    "https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js",
+    "https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js",
+  ];
+  for (const url of cdns) {
+    try {
+      log(`本地 vis.js 缺失，尝试 CDN：${url.split("/")[2]}`, "warn");
+      await loadScript(url, timeoutMs);
+      if (typeof vis !== "undefined") return url;
+    } catch (err) {
+      log(`  ↳ ${err.message}`, "warn");
+    }
+  }
+  return null;
+}
+
+function fatal(html) {
+  const el = $("fatal");
+  el.innerHTML = html;
+  el.style.display = "grid";
+}
+
+/* ------------------------------------------------------------------ *
+ * 控制
+ * ------------------------------------------------------------------ */
+let timer = null;
+
+function start() {
+  if (timer) clearInterval(timer);
+  timer = setInterval(() => {
+    if (!paused) poll();
+  }, POLL_MS);
+  poll();
+}
+
+$("apply").addEventListener("click", () => {
+  if (!nodes) return;                 // vis.js 没起来，重连也没意义
+  apiBase = $("api").value.trim().replace(/\/+$/, "");
+  portMap = parsePortMap($("portmap").value);
+  prevBytes = new Map();
+  nodes.clear();
+  edges.clear();
+  log(`切换到 API：${apiBase}`, "ok");
+  log(`端口映射：${Object.entries(portMap).map(([d, p]) => `s${d} ` + Object.entries(p).map(([k, v]) => `${k}→${v}`).join(" ")).join(" / ") || "（空）"}`);
+  start();
+});
+
+$("pause").addEventListener("click", (e) => {
+  paused = !paused;
+  e.target.textContent = paused ? "继续" : "暂停";
+  log(paused ? "已暂停轮询" : "已恢复轮询", "warn");
+});
+
+$("flows-bar").addEventListener("click", () => {
+  const p = $("flows-panel");
+  p.classList.toggle("collapsed");
+  $("flow-toggle").textContent = p.classList.contains("collapsed") ? "展开" : "收起";
+});
+
+$("anim").addEventListener("change", (e) => {
+  animOn = e.target.checked;
+  log(animOn ? "流动动画：开" : "流动动画：关", "warn");
+});
+
+$("api").addEventListener("keydown", (e) => { if (e.key === "Enter") $("apply").click(); });
+$("portmap").addEventListener("keydown", (e) => { if (e.key === "Enter") $("apply").click(); });
+
+// 启动
+async function boot() {
+  portMap = parsePortMap($("portmap").value);
+
+  const src = await ensureVis();
+  if (!src) {
+    setConn("bad", "vis.js 未加载");
+    fatal(
+      "vis.js 未能加载，拓扑图无法渲染，轮询已中止。<br><br>" +
+      "把 <code>vis-network.min.js</code> 下载到本页面同目录，或修改<br>" +
+      '<code>&lt;script src="…"&gt;</code> 指向一个可访问的地址，然后刷新页面。'
+    );
+    log("vis.js 加载失败，轮询未启动。", "err");
+    return;
+  }
+
+  // 库在但 API 名字对不上（版本不符）也要报出来，别又变成静默失败
+  if (!visCtor("Network") || !visCtor("DataSet")) {
+    setConn("bad", "vis.js API 不匹配");
+    fatal(
+      "已加载 vis.js，但找不到 <code>vis.Network</code> / <code>vis.DataSet</code>，版本可能不符。<br>" +
+      "请使用 vis-network 9.x 的 standalone 包（本目录的 <code>vis-network.min.js</code> 即可）。"
+    );
+    log("vis.js 已加载但导出名不匹配，轮询未启动。", "err");
+    return;
+  }
+
+  log(`vis.js 来源：${src === "local" ? "本地 vis-network.min.js" : src}`, "ok");
+  // 图例上写出色阶端点，颜色就能反推成量级
+  $("ramp-label").textContent = `${fmtRate(RATE_MIN)} → ${fmtRate(RATE_MAX)}`;
+  initNetwork();
+  startDashAnimation();
+  log("页面已加载。默认拓扑：h1:s1(端口1)，h2:s1(端口2)");
+  log(`轮询目标：${apiBase}，间隔 ${POLL_MS / 1000}s`);
+  start();
+}
+
+/* ------------------------------------------------------------------ *
+ * 调试出口：页面内部变量都在模块作用域，不打出来 Console 里够不着
+ * ------------------------------------------------------------------ */
+window.__topo = {
+  get network() { return network; },
+  get nodes() { return nodes; },
+  get edges() { return edges; },
+  get dashPhase() { return dashPhase; },
+  get activeEdges() { return activeEdges; },
+  get dashHookOk() { return dashHookOk; },
+  get dashReason() { return dashReason; },
+  get dashTries() { return dashTries; },
+  get apiBase() { return apiBase; },
+  RATE_MIN, RATE_MAX, DASH, DASH_DIR,
+  rateColor, normDpid, parseActions, getMatch, parsePortMap, installDashHook,
+
+  // 一把梭：把排查要用的东西一次性打出来，返回同一个对象
+  diag() {
+    const n = network;
+    const edgeCount = n && n.body && n.body.edges ? Object.keys(n.body.edges).length : "n/a";
+    const out = {
+      "vis.VERSION": (typeof vis !== "undefined" && vis.VERSION) || "(bundle 未导出)",
+      "network 存在": !!n,
+      "network.body 存在": !!(n && n.body),
+      "network.body 的键": n && n.body ? Object.keys(n.body).join(",") : "n/a",
+      "body.edges 类型": n && n.body && n.body.edges
+        ? Object.prototype.toString.call(n.body.edges) : "n/a",
+      "body.edges 数量": edgeCount,
+      "edges DataSet 数量": edges ? edges.getIds().length : "n/a",
+      "dashHookOk": dashHookOk,
+      "dashReason": dashReason,
+      "dashTries": dashTries,
+      "色阶": `${fmtRate(RATE_MIN)} → ${fmtRate(RATE_MAX)}（对数，固定量程）`,
+      "三档规则": "0=空闲灰静止 | 0<x<起点=青+滚动 | >=起点=按色阶+滚动",
+      "rateColor(98)": rateColor(98),
+      "rateColor(1e5)": rateColor(1e5),
+      "rateColor(1e7)": rateColor(1e7),
+      "活跃方向": [...activeEdges.entries()].map(([k, v]) => `${k} = ${Math.round(v)} B/s (${fmtRate(v)})`),
+      "虚线相位": [...dashPhase.entries()].map(([k, v]) => `${k} = ${v.toFixed(1)}`),
+    };
+
+    const e0 = n && n.body && n.body.edges ? Object.values(n.body.edges)[0] : null;
+    if (e0) {
+      out["Edge 包装对象的属性"] = Object.keys(e0).slice(0, 24).join(", ");
+      // 绘制方法在 e0.edgeType 的原型链上，不在包装对象自己身上
+      const t = e0.edgeType || e0;
+      const names = [];
+      let p = Object.getPrototypeOf(t), depth = 0;
+      while (p && depth < 6) {
+        const hit = Object.getOwnPropertyNames(p).filter((k) => /dash|bezier|_line|getViaNode|CircleData/i.test(k));
+        if (hit.length) names.push(`edgeType proto#${depth}: ${hit.join(", ")}`);
+        p = Object.getPrototypeOf(p);
+        depth++;
+      }
+      out["edgeType 原型链上的绘制方法"] = names.length ? names : "（没有找到，接管不可能成功）";
+    } else {
+      out["edgeType 原型链上的绘制方法"] = "拿不到 Edge 实例（body.edges 为空）";
+    }
+
+    console.log("=== __topo.diag() ===");
+    for (const [k, v] of Object.entries(out)) {
+      console.log("  %c" + k, "color:#58a6ff", Array.isArray(v) ? v.join(" | ") : v);
+    }
+    return out;
+  },
+};
+
+boot();
+</script>
+</body>
+</html>

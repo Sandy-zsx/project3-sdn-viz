@@ -1,0 +1,50 @@
+# 现场记录（逐字粘贴）：M6 端到端，2026-11-18
+# 环境：Ryu 4.34 + Mininet 2.3.0 + OVS 2.17.12 + iperf 2.1.5
+# 命令：/opt/ryu-venv/bin/python /home/lab/project3/scripts/verify_m6_e2e.py
+# 报告：results/verify_live_m6.json（33 项，0 失败，22:40:14）
+
+lab@ubuntu-vm:~$ /opt/ryu-venv/bin/python /home/lab/project3/scripts/verify_m6_e2e.py
+
+== M6-02：基线连通 ==
+PASS 拓扑 16 交换机 / 24 链路 / 4 主机且 ready
+PASS 拓扑快照 24 交换机链路 + 4 主机链路
+PASS 4 台主机都有 MAC/IP/端口
+PASS 默认目的流 64 条
+PASS pingall 丢包 0.0%（允许 ARP 首包丢失）
+PASS h1->h4 ping 4/4
+
+== M6-03：单流端到端 ==
+PASS 启动单流 h1->h4 5Mbps/10s
+PASS 引擎报告单流已建立
+PASS 单流使用 SPF
+PASS 路径含交换机
+PASS 路径上每台交换机 1 条 priority-200 规则
+PASS 流表 match 端口与 udp_dst 一致
+PASS 单流期间 utilization 上升（峰值 51.4%）
+PASS 10s 后单流结束
+PASS 单流结束后 16 台交换机无 priority-200 残留
+PASS 停流后利用率回落（final 2.5%）
+PASS 日志出现要求的 SPF 路由行
+
+== M6-04：在线策略切换 ==
+PASS 启动三流 trace（SPF/MST/CUSTOM）
+PASS SPF 流已建立
+PASS 切换到 MST，previous=spf、已建流不变
+PASS 切换后 SPF 已建流 cookie/路径/策略未变
+PASS 第 10s 的新流使用 MST
+PASS 切换到 CUSTOM，previous=mst
+PASS 第 20s 的新流使用 CUSTOM
+PASS CUSTOM 切换后最早的 SPF 流仍保持原 cookie/路径
+PASS 日志出现 [MST] 与 [CUSTOM] 路由行
+
+== M6-05：停止清理 ==
+PASS 控制器 active_flows=0
+PASS 默认目的流 64 条保留
+PASS 16 台交换机无 priority-200 残留
+PASS reserved_mbps_total=0
+PASS 停止后利用率回落到 <3%（当前 2.67%）
+PASS 无 iperf 进程残留
+PASS 无僵尸 iperf
+REPORT /home/lab/project3/results/verify_live_m6.json
+
+ALL M6 LIVE CHECKS PASSED

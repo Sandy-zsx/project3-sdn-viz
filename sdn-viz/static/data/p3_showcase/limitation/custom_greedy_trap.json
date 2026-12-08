@@ -1,0 +1,1053 @@
+{
+  "version": 2,
+  "kind": "flow_analysis",
+  "id": "custom_greedy_trap",
+  "source": "p3_algorithm_simulation",
+  "notice": "P3 算法推演 · 非实测",
+  "topology_id": "demo_custom_trap",
+  "topology_name": "CUSTOM 贪心陷阱 · 6 交换机",
+  "topology_signature": "sha256:3bba755b94d47e460776e7977fc934ab8f31692f825dd175d0f0020dbdaa3774",
+  "spec": {
+    "version": 1,
+    "name": "demo_custom_trap",
+    "switches": [
+      {
+        "name": "s1",
+        "dpid": 1,
+        "x": 140.0,
+        "y": 120.0
+      },
+      {
+        "name": "s2",
+        "dpid": 2,
+        "x": 300.0,
+        "y": 60.0
+      },
+      {
+        "name": "s6",
+        "dpid": 6,
+        "x": 460.0,
+        "y": 120.0
+      },
+      {
+        "name": "s3",
+        "dpid": 3,
+        "x": 140.0,
+        "y": 280.0
+      },
+      {
+        "name": "s4",
+        "dpid": 4,
+        "x": 300.0,
+        "y": 280.0
+      },
+      {
+        "name": "s5",
+        "dpid": 5,
+        "x": 460.0,
+        "y": 280.0
+      }
+    ],
+    "hosts": [
+      {
+        "name": "h1",
+        "ip": "10.0.0.1/24",
+        "mac": "00:00:00:00:00:01",
+        "x": 40.0,
+        "y": 120.0
+      },
+      {
+        "name": "h2",
+        "ip": "10.0.0.2/24",
+        "mac": "00:00:00:00:00:02",
+        "x": 300.0,
+        "y": 390.0
+      },
+      {
+        "name": "h3",
+        "ip": "10.0.0.3/24",
+        "mac": "00:00:00:00:00:03",
+        "x": 560.0,
+        "y": 120.0
+      },
+      {
+        "name": "h4",
+        "ip": "10.0.0.4/24",
+        "mac": "00:00:00:00:00:04",
+        "x": 460.0,
+        "y": 390.0
+      }
+    ],
+    "links": [
+      {
+        "a": "s1",
+        "b": "s2",
+        "port_a": 1,
+        "port_b": 1,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "s2",
+        "b": "s6",
+        "port_a": 2,
+        "port_b": 1,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "s1",
+        "b": "s3",
+        "port_a": 2,
+        "port_b": 1,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "s3",
+        "b": "s4",
+        "port_a": 2,
+        "port_b": 1,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "s4",
+        "b": "s5",
+        "port_a": 2,
+        "port_b": 1,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "s5",
+        "b": "s6",
+        "port_a": 2,
+        "port_b": 2,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "h1",
+        "b": "s1",
+        "port_a": 1,
+        "port_b": 3,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "h2",
+        "b": "s4",
+        "port_a": 1,
+        "port_b": 3,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "h3",
+        "b": "s6",
+        "port_a": 1,
+        "port_b": 3,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      },
+      {
+        "a": "h4",
+        "b": "s5",
+        "port_a": 1,
+        "port_b": 3,
+        "bw": 10.0,
+        "delay_ms": 2.0,
+        "loss": 0.0
+      }
+    ]
+  },
+  "algorithm_source": {
+    "project": "project3",
+    "modules": [
+      "ryu_app/algorithms/residual.py",
+      "ryu_app/algorithms/spf.py",
+      "ryu_app/algorithms/mst.py",
+      "ryu_app/route_service.py"
+    ],
+    "params": {
+      "hop_penalty": 0.2,
+      "residual_eps": 0.01,
+      "overcommit_penalty": 100.0,
+      "link_weight": 1.0
+    }
+  },
+  "strategy_order": [
+    "spf",
+    "mst",
+    "custom"
+  ],
+  "default_strategy": "custom",
+  "flows": [
+    {
+      "index": 0,
+      "id": "F0",
+      "t": 0.0,
+      "src": "h1",
+      "dst": "h3",
+      "demand_mbps": 4.0,
+      "label": "F0 h1→h3 4 Mbps"
+    },
+    {
+      "index": 1,
+      "id": "F1",
+      "t": 2.0,
+      "src": "h1",
+      "dst": "h3",
+      "demand_mbps": 5.0,
+      "label": "F1 h1→h3 5 Mbps"
+    },
+    {
+      "index": 2,
+      "id": "F2",
+      "t": 4.0,
+      "src": "h2",
+      "dst": "h4",
+      "demand_mbps": 6.0,
+      "label": "F2 h2→h4 6 Mbps"
+    }
+  ],
+  "strategies": {
+    "spf": {
+      "label": "SPF · Dijkstra 最短路",
+      "steps": [
+        {
+          "flow_index": -1,
+          "flow_id": null,
+          "t": 0.0,
+          "flow_label": "初始 · 空闲",
+          "path": [],
+          "switch_path": [],
+          "switch_hops": 0,
+          "demand_mbps": 0.0,
+          "max_util": 0.0,
+          "avg_util": 0.0,
+          "active_flows": 0,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 0.0,
+            "h2|s4": 0.0,
+            "h3|s6": 0.0,
+            "h4|s5": 0.0,
+            "s1|s2": 0.0,
+            "s1|s3": 0.0,
+            "s2|s6": 0.0,
+            "s3|s4": 0.0,
+            "s4|s5": 0.0,
+            "s5|s6": 0.0
+          },
+          "note": "初始：所有链路空闲。"
+        },
+        {
+          "flow_index": 0,
+          "flow_id": "F0",
+          "t": 0.0,
+          "flow_label": "F0 h1→h3 4 Mbps",
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s6",
+            "h3"
+          ],
+          "switch_path": [
+            "s1",
+            "s2",
+            "s6"
+          ],
+          "switch_hops": 2,
+          "demand_mbps": 4.0,
+          "max_util": 40.0,
+          "avg_util": 16.0,
+          "active_flows": 1,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 40.0,
+            "h2|s4": 0.0,
+            "h3|s6": 40.0,
+            "h4|s5": 0.0,
+            "s1|s2": 40.0,
+            "s1|s3": 0.0,
+            "s2|s6": 40.0,
+            "s3|s4": 0.0,
+            "s4|s5": 0.0,
+            "s5|s6": 0.0
+          },
+          "note": "F0 走 X；三种策略相同。"
+        },
+        {
+          "flow_index": 1,
+          "flow_id": "F1",
+          "t": 2.0,
+          "flow_label": "F1 h1→h3 5 Mbps",
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s6",
+            "h3"
+          ],
+          "switch_path": [
+            "s1",
+            "s2",
+            "s6"
+          ],
+          "switch_hops": 2,
+          "demand_mbps": 5.0,
+          "max_util": 90.0,
+          "avg_util": 36.0,
+          "active_flows": 2,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 90.0,
+            "h2|s4": 0.0,
+            "h3|s6": 90.0,
+            "h4|s5": 0.0,
+            "s1|s2": 90.0,
+            "s1|s3": 0.0,
+            "s2|s6": 90.0,
+            "s3|s4": 0.0,
+            "s4|s5": 0.0,
+            "s5|s6": 0.0
+          },
+          "note": "F1 留在 X；X 各段升到 90%。"
+        },
+        {
+          "flow_index": 2,
+          "flow_id": "F2",
+          "t": 4.0,
+          "flow_label": "F2 h2→h4 6 Mbps",
+          "path": [
+            "h2",
+            "s4",
+            "s5",
+            "h4"
+          ],
+          "switch_path": [
+            "s4",
+            "s5"
+          ],
+          "switch_hops": 1,
+          "demand_mbps": 6.0,
+          "max_util": 90.0,
+          "avg_util": 54.0,
+          "active_flows": 3,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 90.0,
+            "h2|s4": 60.0,
+            "h3|s6": 90.0,
+            "h4|s5": 60.0,
+            "s1|s2": 90.0,
+            "s1|s3": 0.0,
+            "s2|s6": 90.0,
+            "s3|s4": 0.0,
+            "s4|s5": 60.0,
+            "s5|s6": 0.0
+          },
+          "note": "F2 必经 s4-s5；s4-s5 只有 60%。"
+        }
+      ],
+      "summary": {
+        "peak_max_util": 90.0,
+        "mean_max_util": 73.333,
+        "mean_avg_util": 35.333,
+        "overcommit_flows": 0,
+        "max_switch_hops": 2,
+        "bottleneck": {
+          "a": "h1",
+          "b": "s1",
+          "capacity_mbps": 10.0,
+          "peak_util": 90.0,
+          "at_flow": "F1"
+        },
+        "flow_paths": [
+          {
+            "flow_id": "F0",
+            "switch_path": [
+              "s1",
+              "s2",
+              "s6"
+            ],
+            "switch_hops": 2
+          },
+          {
+            "flow_id": "F1",
+            "switch_path": [
+              "s1",
+              "s2",
+              "s6"
+            ],
+            "switch_hops": 2
+          },
+          {
+            "flow_id": "F2",
+            "switch_path": [
+              "s4",
+              "s5"
+            ],
+            "switch_hops": 1
+          }
+        ]
+      }
+    },
+    "mst": {
+      "label": "MST · Kruskal 生成树",
+      "steps": [
+        {
+          "flow_index": -1,
+          "flow_id": null,
+          "t": 0.0,
+          "flow_label": "初始 · 空闲",
+          "path": [],
+          "switch_path": [],
+          "switch_hops": 0,
+          "demand_mbps": 0.0,
+          "max_util": 0.0,
+          "avg_util": 0.0,
+          "active_flows": 0,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 0.0,
+            "h2|s4": 0.0,
+            "h3|s6": 0.0,
+            "h4|s5": 0.0,
+            "s1|s2": 0.0,
+            "s1|s3": 0.0,
+            "s2|s6": 0.0,
+            "s3|s4": 0.0,
+            "s4|s5": 0.0,
+            "s5|s6": 0.0
+          },
+          "note": "初始：所有链路空闲。"
+        },
+        {
+          "flow_index": 0,
+          "flow_id": "F0",
+          "t": 0.0,
+          "flow_label": "F0 h1→h3 4 Mbps",
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s6",
+            "h3"
+          ],
+          "switch_path": [
+            "s1",
+            "s2",
+            "s6"
+          ],
+          "switch_hops": 2,
+          "demand_mbps": 4.0,
+          "max_util": 40.0,
+          "avg_util": 16.0,
+          "active_flows": 1,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 40.0,
+            "h2|s4": 0.0,
+            "h3|s6": 40.0,
+            "h4|s5": 0.0,
+            "s1|s2": 40.0,
+            "s1|s3": 0.0,
+            "s2|s6": 40.0,
+            "s3|s4": 0.0,
+            "s4|s5": 0.0,
+            "s5|s6": 0.0
+          },
+          "note": "F0 走 X；三种策略相同。"
+        },
+        {
+          "flow_index": 1,
+          "flow_id": "F1",
+          "t": 2.0,
+          "flow_label": "F1 h1→h3 5 Mbps",
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s6",
+            "h3"
+          ],
+          "switch_path": [
+            "s1",
+            "s2",
+            "s6"
+          ],
+          "switch_hops": 2,
+          "demand_mbps": 5.0,
+          "max_util": 90.0,
+          "avg_util": 36.0,
+          "active_flows": 2,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 90.0,
+            "h2|s4": 0.0,
+            "h3|s6": 90.0,
+            "h4|s5": 0.0,
+            "s1|s2": 90.0,
+            "s1|s3": 0.0,
+            "s2|s6": 90.0,
+            "s3|s4": 0.0,
+            "s4|s5": 0.0,
+            "s5|s6": 0.0
+          },
+          "note": "F1 留在 X；X 各段升到 90%。"
+        },
+        {
+          "flow_index": 2,
+          "flow_id": "F2",
+          "t": 4.0,
+          "flow_label": "F2 h2→h4 6 Mbps",
+          "path": [
+            "h2",
+            "s4",
+            "s5",
+            "h4"
+          ],
+          "switch_path": [
+            "s4",
+            "s5"
+          ],
+          "switch_hops": 1,
+          "demand_mbps": 6.0,
+          "max_util": 90.0,
+          "avg_util": 54.0,
+          "active_flows": 3,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 90.0,
+            "h2|s4": 60.0,
+            "h3|s6": 90.0,
+            "h4|s5": 60.0,
+            "s1|s2": 90.0,
+            "s1|s3": 0.0,
+            "s2|s6": 90.0,
+            "s3|s4": 0.0,
+            "s4|s5": 60.0,
+            "s5|s6": 0.0
+          },
+          "note": "F2 必经 s4-s5；s4-s5 只有 60%。"
+        }
+      ],
+      "summary": {
+        "peak_max_util": 90.0,
+        "mean_max_util": 73.333,
+        "mean_avg_util": 35.333,
+        "overcommit_flows": 0,
+        "max_switch_hops": 2,
+        "bottleneck": {
+          "a": "h1",
+          "b": "s1",
+          "capacity_mbps": 10.0,
+          "peak_util": 90.0,
+          "at_flow": "F1"
+        },
+        "flow_paths": [
+          {
+            "flow_id": "F0",
+            "switch_path": [
+              "s1",
+              "s2",
+              "s6"
+            ],
+            "switch_hops": 2
+          },
+          {
+            "flow_id": "F1",
+            "switch_path": [
+              "s1",
+              "s2",
+              "s6"
+            ],
+            "switch_hops": 2
+          },
+          {
+            "flow_id": "F2",
+            "switch_path": [
+              "s4",
+              "s5"
+            ],
+            "switch_hops": 1
+          }
+        ],
+        "tree_edges": [
+          [
+            "s1",
+            "s2"
+          ],
+          [
+            "s1",
+            "s3"
+          ],
+          [
+            "s2",
+            "s6"
+          ],
+          [
+            "s3",
+            "s4"
+          ],
+          [
+            "s4",
+            "s5"
+          ]
+        ]
+      }
+    },
+    "custom": {
+      "label": "CUSTOM · 剩余带宽加权",
+      "steps": [
+        {
+          "flow_index": -1,
+          "flow_id": null,
+          "t": 0.0,
+          "flow_label": "初始 · 空闲",
+          "path": [],
+          "switch_path": [],
+          "switch_hops": 0,
+          "demand_mbps": 0.0,
+          "max_util": 0.0,
+          "avg_util": 0.0,
+          "active_flows": 0,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 0.0,
+            "h2|s4": 0.0,
+            "h3|s6": 0.0,
+            "h4|s5": 0.0,
+            "s1|s2": 0.0,
+            "s1|s3": 0.0,
+            "s2|s6": 0.0,
+            "s3|s4": 0.0,
+            "s4|s5": 0.0,
+            "s5|s6": 0.0
+          },
+          "note": "初始：所有链路空闲。"
+        },
+        {
+          "flow_index": 0,
+          "flow_id": "F0",
+          "t": 0.0,
+          "flow_label": "F0 h1→h3 4 Mbps",
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s6",
+            "h3"
+          ],
+          "switch_path": [
+            "s1",
+            "s2",
+            "s6"
+          ],
+          "switch_hops": 2,
+          "demand_mbps": 4.0,
+          "max_util": 40.0,
+          "avg_util": 16.0,
+          "active_flows": 1,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 40.0,
+            "h2|s4": 0.0,
+            "h3|s6": 40.0,
+            "h4|s5": 0.0,
+            "s1|s2": 40.0,
+            "s1|s3": 0.0,
+            "s2|s6": 40.0,
+            "s3|s4": 0.0,
+            "s4|s5": 0.0,
+            "s5|s6": 0.0
+          },
+          "note": "F0 走 X；三种策略相同。"
+        },
+        {
+          "flow_index": 1,
+          "flow_id": "F1",
+          "t": 2.0,
+          "flow_label": "F1 h1→h3 5 Mbps",
+          "path": [
+            "h1",
+            "s1",
+            "s3",
+            "s4",
+            "s5",
+            "s6",
+            "h3"
+          ],
+          "switch_path": [
+            "s1",
+            "s3",
+            "s4",
+            "s5",
+            "s6"
+          ],
+          "switch_hops": 4,
+          "demand_mbps": 5.0,
+          "max_util": 90.0,
+          "avg_util": 46.0,
+          "active_flows": 2,
+          "overcommit": false,
+          "overcommit_flows": 0,
+          "overcommit_links": [],
+          "links": {
+            "h1|s1": 90.0,
+            "h2|s4": 0.0,
+            "h3|s6": 90.0,
+            "h4|s5": 0.0,
+            "s1|s2": 40.0,
+            "s1|s3": 50.0,
+            "s2|s6": 40.0,
+            "s3|s4": 50.0,
+            "s4|s5": 50.0,
+            "s5|s6": 50.0
+          },
+          "note": "F1 改走 Y；Y 内部 50%，两端 h1-s1/s6-h3 仍为 90%。"
+        },
+        {
+          "flow_index": 2,
+          "flow_id": "F2",
+          "t": 4.0,
+          "flow_label": "F2 h2→h4 6 Mbps",
+          "path": [
+            "h2",
+            "s4",
+            "s5",
+            "h4"
+          ],
+          "switch_path": [
+            "s4",
+            "s5"
+          ],
+          "switch_hops": 1,
+          "demand_mbps": 6.0,
+          "max_util": 110.0,
+          "avg_util": 64.0,
+          "active_flows": 3,
+          "overcommit": true,
+          "overcommit_flows": 1,
+          "overcommit_links": [
+            {
+              "a": "s4",
+              "b": "s5",
+              "util": 110.0,
+              "load_mbps": 11.0,
+              "capacity_mbps": 10.0
+            }
+          ],
+          "links": {
+            "h1|s1": 90.0,
+            "h2|s4": 60.0,
+            "h3|s6": 90.0,
+            "h4|s5": 60.0,
+            "s1|s2": 40.0,
+            "s1|s3": 50.0,
+            "s2|s6": 40.0,
+            "s3|s4": 50.0,
+            "s4|s5": 110.0,
+            "s5|s6": 50.0
+          },
+          "note": "F2 必经 s4-s5；叠加 F1 后 11/10=110%，该流超卖。"
+        }
+      ],
+      "summary": {
+        "peak_max_util": 110.0,
+        "mean_max_util": 80.0,
+        "mean_avg_util": 42.0,
+        "overcommit_flows": 1,
+        "max_switch_hops": 4,
+        "bottleneck": {
+          "a": "s4",
+          "b": "s5",
+          "capacity_mbps": 10.0,
+          "peak_util": 110.0,
+          "at_flow": "F2"
+        },
+        "flow_paths": [
+          {
+            "flow_id": "F0",
+            "switch_path": [
+              "s1",
+              "s2",
+              "s6"
+            ],
+            "switch_hops": 2
+          },
+          {
+            "flow_id": "F1",
+            "switch_path": [
+              "s1",
+              "s3",
+              "s4",
+              "s5",
+              "s6"
+            ],
+            "switch_hops": 4
+          },
+          {
+            "flow_id": "F2",
+            "switch_path": [
+              "s4",
+              "s5"
+            ],
+            "switch_hops": 1
+          }
+        ]
+      }
+    }
+  },
+  "samples": [
+    {
+      "flow_index": -1,
+      "flow_id": null,
+      "t": 0.0,
+      "flow_label": "初始 · 空闲",
+      "path": [],
+      "switch_path": [],
+      "switch_hops": 0,
+      "demand_mbps": 0.0,
+      "max_util": 0.0,
+      "avg_util": 0.0,
+      "active_flows": 0,
+      "overcommit": false,
+      "overcommit_flows": 0,
+      "overcommit_links": [],
+      "links": {
+        "h1|s1": 0.0,
+        "h2|s4": 0.0,
+        "h3|s6": 0.0,
+        "h4|s5": 0.0,
+        "s1|s2": 0.0,
+        "s1|s3": 0.0,
+        "s2|s6": 0.0,
+        "s3|s4": 0.0,
+        "s4|s5": 0.0,
+        "s5|s6": 0.0
+      },
+      "note": "初始：所有链路空闲。"
+    },
+    {
+      "flow_index": 0,
+      "flow_id": "F0",
+      "t": 0.0,
+      "flow_label": "F0 h1→h3 4 Mbps",
+      "path": [
+        "h1",
+        "s1",
+        "s2",
+        "s6",
+        "h3"
+      ],
+      "switch_path": [
+        "s1",
+        "s2",
+        "s6"
+      ],
+      "switch_hops": 2,
+      "demand_mbps": 4.0,
+      "max_util": 40.0,
+      "avg_util": 16.0,
+      "active_flows": 1,
+      "overcommit": false,
+      "overcommit_flows": 0,
+      "overcommit_links": [],
+      "links": {
+        "h1|s1": 40.0,
+        "h2|s4": 0.0,
+        "h3|s6": 40.0,
+        "h4|s5": 0.0,
+        "s1|s2": 40.0,
+        "s1|s3": 0.0,
+        "s2|s6": 40.0,
+        "s3|s4": 0.0,
+        "s4|s5": 0.0,
+        "s5|s6": 0.0
+      },
+      "note": "F0 走 X；三种策略相同。"
+    },
+    {
+      "flow_index": 1,
+      "flow_id": "F1",
+      "t": 2.0,
+      "flow_label": "F1 h1→h3 5 Mbps",
+      "path": [
+        "h1",
+        "s1",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "h3"
+      ],
+      "switch_path": [
+        "s1",
+        "s3",
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "switch_hops": 4,
+      "demand_mbps": 5.0,
+      "max_util": 90.0,
+      "avg_util": 46.0,
+      "active_flows": 2,
+      "overcommit": false,
+      "overcommit_flows": 0,
+      "overcommit_links": [],
+      "links": {
+        "h1|s1": 90.0,
+        "h2|s4": 0.0,
+        "h3|s6": 90.0,
+        "h4|s5": 0.0,
+        "s1|s2": 40.0,
+        "s1|s3": 50.0,
+        "s2|s6": 40.0,
+        "s3|s4": 50.0,
+        "s4|s5": 50.0,
+        "s5|s6": 50.0
+      },
+      "note": "F1 改走 Y；Y 内部 50%，两端 h1-s1/s6-h3 仍为 90%。"
+    },
+    {
+      "flow_index": 2,
+      "flow_id": "F2",
+      "t": 4.0,
+      "flow_label": "F2 h2→h4 6 Mbps",
+      "path": [
+        "h2",
+        "s4",
+        "s5",
+        "h4"
+      ],
+      "switch_path": [
+        "s4",
+        "s5"
+      ],
+      "switch_hops": 1,
+      "demand_mbps": 6.0,
+      "max_util": 110.0,
+      "avg_util": 64.0,
+      "active_flows": 3,
+      "overcommit": true,
+      "overcommit_flows": 1,
+      "overcommit_links": [
+        {
+          "a": "s4",
+          "b": "s5",
+          "util": 110.0,
+          "load_mbps": 11.0,
+          "capacity_mbps": 10.0
+        }
+      ],
+      "links": {
+        "h1|s1": 90.0,
+        "h2|s4": 60.0,
+        "h3|s6": 90.0,
+        "h4|s5": 60.0,
+        "s1|s2": 40.0,
+        "s1|s3": 50.0,
+        "s2|s6": 40.0,
+        "s3|s4": 50.0,
+        "s4|s5": 110.0,
+        "s5|s6": 50.0
+      },
+      "note": "F2 必经 s4-s5；叠加 F1 后 11/10=110%，该流超卖。"
+    }
+  ],
+  "bottleneck": {
+    "a": "s4",
+    "b": "s5",
+    "capacity_mbps": 10.0,
+    "peak_util": 110.0,
+    "at_flow": "F2"
+  },
+  "duration_s": 4.0,
+  "sample_interval_s": 2.0,
+  "knowledge": {
+    "title": "CUSTOM 的局限：逐流贪心会制造新的热点",
+    "summary": "CUSTOM 只看下发瞬间的残余带宽，逐流做局部最优；不为尚未到达的流预留空间，也不会重路由已建流。",
+    "facts": [
+      {
+        "term": "场景",
+        "text": "X 为 2 段短路，Y 为 4 段绕路；全部 10 Mbps。"
+      },
+      {
+        "term": "关键步",
+        "text": "F1 被 CUSTOM 从 X 改到 Y；Y 内部降到 50%，但占用了 F2 的必经链路。"
+      },
+      {
+        "term": "陷阱",
+        "text": "F2 到达时 s4-s5 上已有 F1 的 5 Mbps，叠加 6 Mbps 后 11/10=110%。"
+      },
+      {
+        "term": "对比",
+        "text": "SPF/MST 峰值 90%、0 超卖；CUSTOM 峰值 110%、1 条流超卖，F1 由 2 跳变 4 跳。"
+      },
+      {
+        "term": "根因",
+        "text": "在线贪心 + 不重路由 + 无未来预留，决策顺序会影响结果。"
+      }
+    ],
+    "comparison": [
+      {
+        "strategy": "spf",
+        "label": "SPF",
+        "peak_max_util": 90.0,
+        "overcommit_flows": 0,
+        "f1_switch_hops": 2
+      },
+      {
+        "strategy": "mst",
+        "label": "MST",
+        "peak_max_util": 90.0,
+        "overcommit_flows": 0,
+        "f1_switch_hops": 2
+      },
+      {
+        "strategy": "custom",
+        "label": "CUSTOM",
+        "peak_max_util": 110.0,
+        "overcommit_flows": 1,
+        "f1_switch_hops": 4
+      }
+    ],
+    "conclusion": "不是物理 min-cut 被打满，而是 CUSTOM 自己把 F1 移到了 F2 的必经链路上。"
+  },
+  "label": "CUSTOM 贪心陷阱 · 算法推演"
+}

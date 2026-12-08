@@ -1,0 +1,47 @@
+{
+  "flows": [
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "db00001",
+      "rate_mbps": 2.0,
+      "src": "h1",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "db00002",
+      "rate_mbps": 2.0,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "db00003",
+      "rate_mbps": 2.0,
+      "src": "h1",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "db00004",
+      "rate_mbps": 2.0,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "db00005",
+      "rate_mbps": 2.0,
+      "src": "h1",
+      "t": 0.0
+    }
+  ],
+  "profile": "small",
+  "scenario": "dumbbell",
+  "seed": 20261114
+}

@@ -1,0 +1,74 @@
+=== M2 三种策略离线对比（合成负载，不是 iperf 实测） ===
+profile=small  capacity=10.0 Mbps  switches=16  links=24  hosts=4
+固定流序列（同一序列回放三次）：
+  flow 1: h1 -> h4  4.0 Mbps
+  flow 2: h2 -> h3  4.0 Mbps
+  flow 3: h1 -> h4  3.0 Mbps
+  flow 4: h2 -> h3  3.0 Mbps
+  flow 5: h1 -> h3  2.0 Mbps
+  flow 6: h2 -> h4  2.0 Mbps
+  flow 7: h1 -> h2  2.0 Mbps
+  flow 8: h3 -> h4  2.0 Mbps
+
+--- 策略 SPF ---
+flow 1 h1->h4 4.0Mbps  path=h1->s1->s2->s3->s4->s8->s12->s16->h4  hops=6  max_util=40.0%  overcommit=no  0.178ms
+flow 2 h2->h3 4.0Mbps  path=h2->s4->s3->s2->s1->s5->s9->s13->h3  hops=6  max_util=40.0%  overcommit=no  0.127ms
+flow 3 h1->h4 3.0Mbps  path=h1->s1->s2->s3->s4->s8->s12->s16->h4  hops=6  max_util=70.0%  overcommit=no  0.115ms
+flow 4 h2->h3 3.0Mbps  path=h2->s4->s3->s2->s1->s5->s9->s13->h3  hops=6  max_util=70.0%  overcommit=no  0.255ms
+flow 5 h1->h3 2.0Mbps  path=h1->s1->s5->s9->s13->h3  hops=3  max_util=90.0%  overcommit=no  0.094ms
+flow 6 h2->h4 2.0Mbps  path=h2->s4->s8->s12->s16->h4  hops=3  max_util=90.0%  overcommit=no  0.103ms
+flow 7 h1->h2 2.0Mbps  path=h1->s1->s2->s3->s4->h2  hops=3  max_util=110.0%  overcommit=yes  0.090ms
+flow 8 h3->h4 2.0Mbps  path=h3->s13->s14->s15->s16->h4  hops=3  max_util=110.0%  overcommit=yes  0.092ms
+汇总：switch_max=90.0%  switch_avg=22.5%  host_max=110.0%  总跳数=36  平均跳数=4.50  超卖流=2  总耗时=1.053ms
+利用率最高的链路（方向）：
+  s16->h4 [host] 110.0% (11.0/10.0 Mbps)
+  h1->s1 [host] 110.0% (11.0/10.0 Mbps)
+  s1->s2 [switch] 90.0% (9.0/10.0 Mbps)
+  s1->s5 [switch] 90.0% (9.0/10.0 Mbps)
+  s2->s3 [switch] 90.0% (9.0/10.0 Mbps)
+  s3->s4 [switch] 90.0% (9.0/10.0 Mbps)
+
+--- 策略 MST ---
+flow 1 h1->h4 4.0Mbps  path=h1->s1->s2->s3->s4->s8->s12->s16->h4  hops=6  max_util=40.0%  overcommit=no  0.305ms
+flow 2 h2->h3 4.0Mbps  path=h2->s4->s3->s2->s1->s5->s9->s13->h3  hops=6  max_util=40.0%  overcommit=no  0.152ms
+flow 3 h1->h4 3.0Mbps  path=h1->s1->s2->s3->s4->s8->s12->s16->h4  hops=6  max_util=70.0%  overcommit=no  0.042ms
+flow 4 h2->h3 3.0Mbps  path=h2->s4->s3->s2->s1->s5->s9->s13->h3  hops=6  max_util=70.0%  overcommit=no  0.041ms
+flow 5 h1->h3 2.0Mbps  path=h1->s1->s5->s9->s13->h3  hops=3  max_util=90.0%  overcommit=no  0.037ms
+flow 6 h2->h4 2.0Mbps  path=h2->s4->s8->s12->s16->h4  hops=3  max_util=90.0%  overcommit=no  0.048ms
+flow 7 h1->h2 2.0Mbps  path=h1->s1->s2->s3->s4->h2  hops=3  max_util=110.0%  overcommit=yes  0.034ms
+flow 8 h3->h4 2.0Mbps  path=h3->s13->s9->s5->s1->s2->s3->s4->s8->s12->s16->h4  hops=9  max_util=110.0%  overcommit=yes  0.041ms
+汇总：switch_max=110.0%  switch_avg=25.0%  host_max=110.0%  总跳数=42  平均跳数=5.25  超卖流=2  总耗时=0.701ms
+利用率最高的链路（方向）：
+  s1->s2 [switch] 110.0% (11.0/10.0 Mbps)
+  s2->s3 [switch] 110.0% (11.0/10.0 Mbps)
+  s3->s4 [switch] 110.0% (11.0/10.0 Mbps)
+  s4->s8 [switch] 110.0% (11.0/10.0 Mbps)
+  s8->s12 [switch] 110.0% (11.0/10.0 Mbps)
+  s12->s16 [switch] 110.0% (11.0/10.0 Mbps)
+
+--- 策略 CUSTOM ---
+flow 1 h1->h4 4.0Mbps  path=h1->s1->s2->s3->s4->s8->s12->s16->h4  hops=6  max_util=40.0%  overcommit=no  0.355ms
+flow 2 h2->h3 4.0Mbps  path=h2->s4->s3->s2->s1->s5->s9->s13->h3  hops=6  max_util=40.0%  overcommit=no  0.248ms
+flow 3 h1->h4 3.0Mbps  path=h1->s1->s2->s6->s7->s11->s15->s16->h4  hops=6  max_util=70.0%  overcommit=no  0.245ms
+flow 4 h2->h3 3.0Mbps  path=h2->s4->s3->s7->s6->s10->s14->s13->h3  hops=6  max_util=70.0%  overcommit=no  0.347ms
+flow 5 h1->h3 2.0Mbps  path=h1->s1->s5->s9->s13->h3  hops=3  max_util=90.0%  overcommit=no  0.400ms
+flow 6 h2->h4 2.0Mbps  path=h2->s4->s8->s12->s16->h4  hops=3  max_util=90.0%  overcommit=no  0.233ms
+flow 7 h1->h2 2.0Mbps  path=h1->s1->s5->s6->s7->s8->s4->h2  hops=5  max_util=110.0%  overcommit=yes  0.330ms
+flow 8 h3->h4 2.0Mbps  path=h3->s13->s14->s15->s16->h4  hops=3  max_util=110.0%  overcommit=yes  0.232ms
+汇总：switch_max=80.0%  switch_avg=23.3%  host_max=110.0%  总跳数=38  平均跳数=4.75  超卖流=2  总耗时=2.391ms
+利用率最高的链路（方向）：
+  s16->h4 [host] 110.0% (11.0/10.0 Mbps)
+  h1->s1 [host] 110.0% (11.0/10.0 Mbps)
+  s13->h3 [host] 90.0% (9.0/10.0 Mbps)
+  h2->s4 [host] 90.0% (9.0/10.0 Mbps)
+  s1->s5 [switch] 80.0% (8.0/10.0 Mbps)
+  s1->s2 [switch] 70.0% (7.0/10.0 Mbps)
+
+=== 对比汇总 ===
+策略         switch_max   switch_avg        总跳数        超卖流      总耗时(ms)
+SPF             90.0%        22.5%         36          2        1.053
+MST            110.0%        25.0%         42          2        0.701
+CUSTOM          80.0%        23.3%         38          2        2.391
+
+注意：本演示的负载是人工写入 reserved_mbps 的合成值；真实结论请看 M7/M8。
+JSON 已写入：/home/lab/project3/results/m2_demo.json

@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "generated_from": "P3 results/scenarios + sdn-viz topology_specs",
+  "notice": "Offline showcase data; not live data.",
+  "limitation_default": {
+    "topology_id": "demo_custom_trap",
+    "file": "limitation/custom_greedy_trap.json"
+  },
+  "topologies": [
+    {
+      "id": "p3_grid4x4",
+      "name": "P3 4×4 网格",
+      "spec": "specs/p3_grid4x4.json",
+      "signature": "sha256:c30344513802fe8a5a6f1dbf5a452511f11bc6a36e440cf34de7a7b5193da91d",
+      "capabilities": {
+        "algorithm": true,
+        "compare": true,
+        "limitation": false
+      },
+      "history": [
+        {
+          "kind": "scenario",
+          "load": "heavy",
+          "file": "history/grid_heavy.json",
+          "label": "P3 重载 4×4（真实采集）"
+        },
+        {
+          "kind": "scenario",
+          "load": "light",
+          "file": "history/grid_light.json",
+          "label": "P3 轻载 4×4（真实采集）"
+        }
+      ]
+    },
+    {
+      "id": "p3_dumbbell",
+      "name": "P3 8 交换机哑铃",
+      "spec": "specs/p3_dumbbell.json",
+      "signature": "sha256:8ddc2aa4d10e7cefa4e08835d528d0d05c4a794533e82ae2a73d69f481b2e171",
+      "capabilities": {
+        "algorithm": true,
+        "compare": true,
+        "limitation": false
+      },
+      "history": [],
+      "live_only": true,
+      "notes": "P3 历史 dumbbell 是 4 交换机，与 8 台拓扑不匹配，未打包；本机压测采集后才会出现历史数据。"
+    },
+    {
+      "id": "p3_funnel_single_sink",
+      "name": "P3 单出口漏斗",
+      "spec": "specs/p3_funnel_single_sink.json",
+      "signature": "sha256:ca02913efb14985a52c3ddd4fd3b0a373060e5ff622f58cccf0d165605d30bdf",
+      "capabilities": {
+        "algorithm": true,
+        "compare": false,
+        "limitation": false
+      },
+      "history": [],
+      "notes": "T35 的一键录制后端仍保留，但展示页不再显示录制入口；局限分析使用 demo_custom_trap 的算法推演。"
+    },
+    {
+      "id": "demo_custom_trap",
+      "name": "CUSTOM 贪心陷阱 · 6 交换机",
+      "spec": "specs/demo_custom_trap.json",
+      "signature": "sha256:3bba755b94d47e460776e7977fc934ab8f31692f825dd175d0f0020dbdaa3774",
+      "capabilities": {
+        "algorithm": true,
+        "compare": true,
+        "limitation": true
+      },
+      "history": [],
+      "demo_only": true,
+      "limitation": {
+        "file": "limitation/custom_greedy_trap.json",
+        "label": "CUSTOM 贪心陷阱 · 算法推演",
+        "source": "p3_simulation",
+        "strategy": "custom",
+        "kind": "flow_analysis"
+      },
+      "notes": "演示拓扑；局限分析/对比均为 P3 算法逐流推演，非实测利用率。"
+    },
+    {
+      "id": "random20",
+      "name": "异构链路示例 random20",
+      "spec": "specs/random20.json",
+      "signature": "sha256:b1335671f305e3397c03c33d72ad32bff2dccbfe4bc6914764e8ed85b4569f40",
+      "capabilities": {
+        "algorithm": true,
+        "compare": false,
+        "limitation": false
+      },
+      "history": [],
+      "demo_only": true,
+      "notes": "非 P3 采集拓扑；含 1/100 Mbps 异构链路，仅用于展示静态边权差异与 Kruskal 的真实选边。"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "profile": "small",
+  "scenario": "funnel_all_to_h4_congestion",
+  "seed": 20261123,
+  "notice": "h1/h2/h3 同时以 6 Mbps 发往 h4，开场即打满 10 Mbps 的 h4 接入链路（45s，覆盖预热与录制）",
+  "flows": [
+    {
+      "id": "fnl00001",
+      "t": 0.0,
+      "src": "h1",
+      "dst": "h4",
+      "rate_mbps": 6.0,
+      "duration_s": 45.0
+    },
+    {
+      "id": "fnl00002",
+      "t": 0.0,
+      "src": "h2",
+      "dst": "h4",
+      "rate_mbps": 6.0,
+      "duration_s": 45.0
+    },
+    {
+      "id": "fnl00003",
+      "t": 0.0,
+      "src": "h3",
+      "dst": "h4",
+      "rate_mbps": 6.0,
+      "duration_s": 45.0
+    }
+  ]
+}

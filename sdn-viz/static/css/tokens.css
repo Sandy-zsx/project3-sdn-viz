@@ -1,0 +1,136 @@
+/* ================================================================== *
+ *  窗纱拓扑 · 视觉概念稿
+ *  主题 A：窗纱香灰（紫 / 青 / 灰） · 主题 B：远山素影（蓝 / 米白 / 灰）
+ *  所有面板为悬浮毛玻璃，vis 画布透明，流体渐变从背后透出。
+ * ================================================================== */
+
+:root {
+  /* --- 主题 A：窗纱香灰 --- */
+  --primary: #B6A9C8;
+  --secondary: #9DBFC3;
+  --accent: #A09BC3;
+  --bg-base: #F4F5F6;
+  --surface-glass: rgba(255, 255, 255, 0.45);
+  --text-main: #333333;
+  --text-muted: #666666;
+
+  /* --- 主题 B：远山素影 --- */
+  --alt-primary: #A8BEDF;
+  --alt-secondary: #C7D5E8;
+  --alt-accent: #D8C9BA;
+  --alt-bg: #EFE4D4;
+
+  /* --- 派生 token --- */
+  --glass-border: rgba(255, 255, 255, 0.60);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+  --glass-shadow-hover: 0 14px 40px rgba(0, 0, 0, 0.09);
+  --line: rgba(51, 51, 51, 0.09);
+  --line-strong: rgba(51, 51, 51, 0.16);
+  --panel-strong: rgba(255, 255, 255, 0.64);
+  --path-fwd: #5D9FBD;      /* 去程青蓝 */
+  --path-ret: #7CA98F;      /* 回程灰绿 */
+  --path-amber: #E3A455;    /* 路径静态叠加（操作结果，不是 ping 动画） */
+  --util-low: #7EB89E;      /* 0–40% */
+  --util-mid: #E2C698;      /* 40–80% */
+  --util-high: #CC8898;     /* 80–100% */
+  --util-over: #987EBC;     /* >100% 超卖 */
+  --glow: rgba(160, 155, 195, 0.34);
+  --mesh-1: rgba(182, 169, 200, 0.72);
+  --mesh-2: rgba(157, 191, 195, 0.64);
+  --mesh-3: rgba(160, 155, 195, 0.58);
+  --radius: 16px;
+  --ease: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --sans: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", serif;
+  --mono: "DejaVu Sans Mono", "Noto Sans Mono", "SFMono-Regular", monospace;
+  color-scheme: light;
+}
+
+:root[data-theme="b"] {
+  --primary: var(--alt-primary);
+  --secondary: var(--alt-secondary);
+  --accent: var(--alt-accent);
+  --bg-base: var(--alt-bg);
+  --util-low: #96B888;
+  --util-mid: #E8C88C;
+  --util-high: #D88C84;
+  --util-over: #A490BC;
+  --mesh-1: rgba(168, 190, 223, 0.70);
+  --mesh-2: rgba(199, 213, 232, 0.62);
+  --mesh-3: rgba(216, 201, 186, 0.58);
+  --glow: rgba(168, 190, 223, 0.34);
+}
+
+/* --- 深色模式：跟随系统，也允许右上角手动锁定 --- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-dark="false"]) {
+    --bg-base: #14151A;
+    --surface-glass: rgba(28, 30, 38, 0.42);
+    --text-main: #E9EAF0;
+    --text-muted: #9DA0AC;
+    --glass-border: rgba(255, 255, 255, 0.13);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    --glass-shadow-hover: 0 14px 44px rgba(0, 0, 0, 0.48);
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --panel-strong: rgba(38, 40, 50, 0.62);
+    --path-fwd: #7CC4D8;
+    --path-ret: #93C9A8;
+    --path-amber: #F0B76A;
+    --glow: rgba(140, 128, 178, 0.34);
+    --mesh-1: rgba(126, 110, 160, 0.34);
+    --mesh-2: rgba(72, 122, 128, 0.32);
+    --mesh-3: rgba(104, 96, 150, 0.34);
+    color-scheme: dark;
+  }
+}
+:root[data-dark="true"] {
+  --bg-base: #14151A;
+  --surface-glass: rgba(28, 30, 38, 0.42);
+  --text-main: #E9EAF0;
+  --text-muted: #9DA0AC;
+  --glass-border: rgba(255, 255, 255, 0.13);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  --glass-shadow-hover: 0 14px 44px rgba(0, 0, 0, 0.48);
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --panel-strong: rgba(38, 40, 50, 0.62);
+  --path-fwd: #7CC4D8;
+  --path-ret: #93C9A8;
+  --path-amber: #F0B76A;
+  --glow: rgba(140, 128, 178, 0.34);
+  --mesh-1: rgba(126, 110, 160, 0.34);
+  --mesh-2: rgba(72, 122, 128, 0.32);
+  --mesh-3: rgba(104, 96, 150, 0.34);
+  color-scheme: dark;
+}
+/* 主题 B 在深色模式下改用偏冷的远山色 */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="b"]:not([data-dark="false"]) {
+    --mesh-1: rgba(104, 126, 166, 0.36);
+    --mesh-2: rgba(122, 138, 168, 0.30);
+    --mesh-3: rgba(150, 132, 108, 0.28);
+  }
+}
+:root[data-theme="b"][data-dark="true"] {
+  --mesh-1: rgba(104, 126, 166, 0.36);
+  --mesh-2: rgba(122, 138, 168, 0.30);
+  --mesh-3: rgba(150, 132, 108, 0.28);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg-base);
+  color: var(--text-main);
+  font-family: var(--sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.6s var(--ease), color 0.4s var(--ease);
+}
+

@@ -1,0 +1,960 @@
+{
+  "capacity_mbps": 10,
+  "flows": [
+    {
+      "demand_mbps": 4.0,
+      "dst": "h4",
+      "src": "h1"
+    },
+    {
+      "demand_mbps": 4.0,
+      "dst": "h3",
+      "src": "h2"
+    },
+    {
+      "demand_mbps": 3.0,
+      "dst": "h4",
+      "src": "h1"
+    },
+    {
+      "demand_mbps": 3.0,
+      "dst": "h3",
+      "src": "h2"
+    },
+    {
+      "demand_mbps": 2.0,
+      "dst": "h3",
+      "src": "h1"
+    },
+    {
+      "demand_mbps": 2.0,
+      "dst": "h4",
+      "src": "h2"
+    },
+    {
+      "demand_mbps": 2.0,
+      "dst": "h2",
+      "src": "h1"
+    },
+    {
+      "demand_mbps": 2.0,
+      "dst": "h4",
+      "src": "h3"
+    }
+  ],
+  "generated_at": "2026-11-15T23:31:20.807597+08:00",
+  "note": "离线合成负载演示，不是 iperf 实测；性能结论以 M7/M8 为准",
+  "profile": "small",
+  "strategies": {
+    "custom": {
+      "flows": [
+        {
+          "compute_ms": 0.6759770028293133,
+          "cost": 14.933333333333335,
+          "demand_mbps": 4.0,
+          "dst": "h4",
+          "hops": 6,
+          "index": 1,
+          "max_utilization_after": 0.4,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.3342890031635761,
+          "cost": 14.933333333333335,
+          "demand_mbps": 4.0,
+          "dst": "h3",
+          "hops": 6,
+          "index": 2,
+          "max_utilization_after": 0.4,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13",
+            "h3"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.5127820000052452,
+          "cost": 18.74285714285714,
+          "demand_mbps": 3.0,
+          "dst": "h4",
+          "hops": 6,
+          "index": 3,
+          "max_utilization_after": 0.7,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s6",
+            "s7",
+            "s11",
+            "s15",
+            "s16",
+            "h4"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s2",
+            "s6",
+            "s7",
+            "s11",
+            "s15",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.35878799855709076,
+          "cost": 18.74285714285714,
+          "demand_mbps": 3.0,
+          "dst": "h3",
+          "hops": 6,
+          "index": 4,
+          "max_utilization_after": 0.7,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s3",
+            "s7",
+            "s6",
+            "s10",
+            "s14",
+            "s13",
+            "h3"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s3",
+            "s7",
+            "s6",
+            "s10",
+            "s14",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.8767709992825985,
+          "cost": 28.5,
+          "demand_mbps": 2.0,
+          "dst": "h3",
+          "hops": 3,
+          "index": 5,
+          "max_utilization_after": 0.9,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s5",
+            "s9",
+            "s13",
+            "h3"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s5",
+            "s9",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.633178997784853,
+          "cost": 28.5,
+          "demand_mbps": 2.0,
+          "dst": "h4",
+          "hops": 3,
+          "index": 6,
+          "max_utilization_after": 0.9,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.8382719978690147,
+          "cost": 113.20000000000002,
+          "demand_mbps": 2.0,
+          "dst": "h2",
+          "hops": 5,
+          "index": 7,
+          "max_utilization_after": 1.1,
+          "ok": true,
+          "overcommit": true,
+          "path": [
+            "h1",
+            "s1",
+            "s5",
+            "s6",
+            "s7",
+            "s8",
+            "s4",
+            "h2"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s5",
+            "s6",
+            "s7",
+            "s8",
+            "s4"
+          ]
+        },
+        {
+          "compute_ms": 0.8679709993302822,
+          "cost": 106.55,
+          "demand_mbps": 2.0,
+          "dst": "h4",
+          "hops": 3,
+          "index": 8,
+          "max_utilization_after": 1.1,
+          "ok": true,
+          "overcommit": true,
+          "path": [
+            "h3",
+            "s13",
+            "s14",
+            "s15",
+            "s16",
+            "h4"
+          ],
+          "src": "h3",
+          "switch_path": [
+            "s13",
+            "s14",
+            "s15",
+            "s16"
+          ]
+        }
+      ],
+      "summary": {
+        "avg_switch_hops": 4.75,
+        "avg_switch_utilization": 0.2333333333333333,
+        "flows": 8,
+        "max_host_utilization": 1.1,
+        "max_switch_utilization": 0.8,
+        "overcommit_flows": 2,
+        "rejected": 0,
+        "routed": 8,
+        "total_compute_ms": 5.098028998821974,
+        "total_switch_hops": 38
+      },
+      "top_links": [
+        {
+          "capacity_mbps": 10.0,
+          "dst": "h4",
+          "effective_mbps": 11.0,
+          "kind": "host",
+          "src": "s16",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s1",
+          "effective_mbps": 11.0,
+          "kind": "host",
+          "src": "h1",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "h3",
+          "effective_mbps": 9.0,
+          "kind": "host",
+          "src": "s13",
+          "utilization": 0.9
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s4",
+          "effective_mbps": 9.0,
+          "kind": "host",
+          "src": "h2",
+          "utilization": 0.9
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s5",
+          "effective_mbps": 8.0,
+          "kind": "switch",
+          "src": "s1",
+          "utilization": 0.8
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s2",
+          "effective_mbps": 7.0,
+          "kind": "switch",
+          "src": "s1",
+          "utilization": 0.7
+        }
+      ]
+    },
+    "mst": {
+      "flows": [
+        {
+          "compute_ms": 0.5627810023725033,
+          "cost": 8.0,
+          "demand_mbps": 4.0,
+          "dst": "h4",
+          "hops": 6,
+          "index": 1,
+          "max_utilization_after": 0.4,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.08049700036644936,
+          "cost": 8.0,
+          "demand_mbps": 4.0,
+          "dst": "h3",
+          "hops": 6,
+          "index": 2,
+          "max_utilization_after": 0.4,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13",
+            "h3"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.05799800157546997,
+          "cost": 8.0,
+          "demand_mbps": 3.0,
+          "dst": "h4",
+          "hops": 6,
+          "index": 3,
+          "max_utilization_after": 0.7,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.05619799718260765,
+          "cost": 8.0,
+          "demand_mbps": 3.0,
+          "dst": "h3",
+          "hops": 6,
+          "index": 4,
+          "max_utilization_after": 0.7,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13",
+            "h3"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.051297999918460846,
+          "cost": 5.0,
+          "demand_mbps": 2.0,
+          "dst": "h3",
+          "hops": 3,
+          "index": 5,
+          "max_utilization_after": 0.9,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s5",
+            "s9",
+            "s13",
+            "h3"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s5",
+            "s9",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.0500979982316494,
+          "cost": 5.0,
+          "demand_mbps": 2.0,
+          "dst": "h4",
+          "hops": 3,
+          "index": 6,
+          "max_utilization_after": 0.9,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.21499300003051758,
+          "cost": 5.0,
+          "demand_mbps": 2.0,
+          "dst": "h2",
+          "hops": 3,
+          "index": 7,
+          "max_utilization_after": 1.1,
+          "ok": true,
+          "overcommit": true,
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "h2"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4"
+          ]
+        },
+        {
+          "compute_ms": 0.07899700105190277,
+          "cost": 11.0,
+          "demand_mbps": 2.0,
+          "dst": "h4",
+          "hops": 9,
+          "index": 8,
+          "max_utilization_after": 1.1,
+          "ok": true,
+          "overcommit": true,
+          "path": [
+            "h3",
+            "s13",
+            "s9",
+            "s5",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h3",
+          "switch_path": [
+            "s13",
+            "s9",
+            "s5",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        }
+      ],
+      "summary": {
+        "avg_switch_hops": 5.25,
+        "avg_switch_utilization": 0.24999999999999997,
+        "flows": 8,
+        "max_host_utilization": 1.1,
+        "max_switch_utilization": 1.1,
+        "overcommit_flows": 2,
+        "rejected": 0,
+        "routed": 8,
+        "total_compute_ms": 1.1528600007295609,
+        "total_switch_hops": 42
+      },
+      "top_links": [
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s2",
+          "effective_mbps": 11.0,
+          "kind": "switch",
+          "src": "s1",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s3",
+          "effective_mbps": 11.0,
+          "kind": "switch",
+          "src": "s2",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s4",
+          "effective_mbps": 11.0,
+          "kind": "switch",
+          "src": "s3",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s8",
+          "effective_mbps": 11.0,
+          "kind": "switch",
+          "src": "s4",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s12",
+          "effective_mbps": 11.0,
+          "kind": "switch",
+          "src": "s8",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s16",
+          "effective_mbps": 11.0,
+          "kind": "switch",
+          "src": "s12",
+          "utilization": 1.1
+        }
+      ]
+    },
+    "spf": {
+      "flows": [
+        {
+          "compute_ms": 0.2330929972231388,
+          "cost": 8.0,
+          "demand_mbps": 4.0,
+          "dst": "h4",
+          "hops": 6,
+          "index": 1,
+          "max_utilization_after": 0.4,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.3718880005180836,
+          "cost": 8.0,
+          "demand_mbps": 4.0,
+          "dst": "h3",
+          "hops": 6,
+          "index": 2,
+          "max_utilization_after": 0.4,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13",
+            "h3"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.18109500408172607,
+          "cost": 8.0,
+          "demand_mbps": 3.0,
+          "dst": "h4",
+          "hops": 6,
+          "index": 3,
+          "max_utilization_after": 0.7,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.16649500280618668,
+          "cost": 8.0,
+          "demand_mbps": 3.0,
+          "dst": "h3",
+          "hops": 6,
+          "index": 4,
+          "max_utilization_after": 0.7,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13",
+            "h3"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s3",
+            "s2",
+            "s1",
+            "s5",
+            "s9",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.1446950025856495,
+          "cost": 5.0,
+          "demand_mbps": 2.0,
+          "dst": "h3",
+          "hops": 3,
+          "index": 5,
+          "max_utilization_after": 0.9,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h1",
+            "s1",
+            "s5",
+            "s9",
+            "s13",
+            "h3"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s5",
+            "s9",
+            "s13"
+          ]
+        },
+        {
+          "compute_ms": 0.12849599868059158,
+          "cost": 5.0,
+          "demand_mbps": 2.0,
+          "dst": "h4",
+          "hops": 3,
+          "index": 6,
+          "max_utilization_after": 0.9,
+          "ok": true,
+          "overcommit": false,
+          "path": [
+            "h2",
+            "s4",
+            "s8",
+            "s12",
+            "s16",
+            "h4"
+          ],
+          "src": "h2",
+          "switch_path": [
+            "s4",
+            "s8",
+            "s12",
+            "s16"
+          ]
+        },
+        {
+          "compute_ms": 0.12569599971175194,
+          "cost": 5.0,
+          "demand_mbps": 2.0,
+          "dst": "h2",
+          "hops": 3,
+          "index": 7,
+          "max_utilization_after": 1.1,
+          "ok": true,
+          "overcommit": true,
+          "path": [
+            "h1",
+            "s1",
+            "s2",
+            "s3",
+            "s4",
+            "h2"
+          ],
+          "src": "h1",
+          "switch_path": [
+            "s1",
+            "s2",
+            "s3",
+            "s4"
+          ]
+        },
+        {
+          "compute_ms": 0.12809599936008453,
+          "cost": 5.0,
+          "demand_mbps": 2.0,
+          "dst": "h4",
+          "hops": 3,
+          "index": 8,
+          "max_utilization_after": 1.1,
+          "ok": true,
+          "overcommit": true,
+          "path": [
+            "h3",
+            "s13",
+            "s14",
+            "s15",
+            "s16",
+            "h4"
+          ],
+          "src": "h3",
+          "switch_path": [
+            "s13",
+            "s14",
+            "s15",
+            "s16"
+          ]
+        }
+      ],
+      "summary": {
+        "avg_switch_hops": 4.5,
+        "avg_switch_utilization": 0.22499999999999998,
+        "flows": 8,
+        "max_host_utilization": 1.1,
+        "max_switch_utilization": 0.9,
+        "overcommit_flows": 2,
+        "rejected": 0,
+        "routed": 8,
+        "total_compute_ms": 1.4795540049672127,
+        "total_switch_hops": 36
+      },
+      "top_links": [
+        {
+          "capacity_mbps": 10.0,
+          "dst": "h4",
+          "effective_mbps": 11.0,
+          "kind": "host",
+          "src": "s16",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s1",
+          "effective_mbps": 11.0,
+          "kind": "host",
+          "src": "h1",
+          "utilization": 1.1
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s2",
+          "effective_mbps": 9.0,
+          "kind": "switch",
+          "src": "s1",
+          "utilization": 0.9
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s5",
+          "effective_mbps": 9.0,
+          "kind": "switch",
+          "src": "s1",
+          "utilization": 0.9
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s3",
+          "effective_mbps": 9.0,
+          "kind": "switch",
+          "src": "s2",
+          "utilization": 0.9
+        },
+        {
+          "capacity_mbps": 10.0,
+          "dst": "s4",
+          "effective_mbps": 9.0,
+          "kind": "switch",
+          "src": "s3",
+          "utilization": 0.9
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,263 @@
+{
+  "flows": [
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00001",
+      "rate_mbps": 1.198,
+      "src": "h3",
+      "t": 0.0
+    },
+    {
+      "dst": "h2",
+      "duration_s": 20.0,
+      "id": "bst00002",
+      "rate_mbps": 1.445,
+      "src": "h3",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00003",
+      "rate_mbps": 1.32,
+      "src": "h1",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "bst00004",
+      "rate_mbps": 1.08,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "bst00005",
+      "rate_mbps": 1.225,
+      "src": "h3",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00006",
+      "rate_mbps": 1.526,
+      "src": "h4",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00007",
+      "rate_mbps": 1.035,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00008",
+      "rate_mbps": 1.393,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00009",
+      "rate_mbps": 1.31,
+      "src": "h1",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "bst00010",
+      "rate_mbps": 1.033,
+      "src": "h3",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00011",
+      "rate_mbps": 1.777,
+      "src": "h1",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00012",
+      "rate_mbps": 1.084,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00013",
+      "rate_mbps": 1.648,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00014",
+      "rate_mbps": 1.818,
+      "src": "h4",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00015",
+      "rate_mbps": 1.481,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00016",
+      "rate_mbps": 1.6,
+      "src": "h4",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00017",
+      "rate_mbps": 1.243,
+      "src": "h3",
+      "t": 0.0
+    },
+    {
+      "dst": "h2",
+      "duration_s": 20.0,
+      "id": "bst00018",
+      "rate_mbps": 1.28,
+      "src": "h4",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "bst00019",
+      "rate_mbps": 1.691,
+      "src": "h1",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00020",
+      "rate_mbps": 1.357,
+      "src": "h3",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00021",
+      "rate_mbps": 1.323,
+      "src": "h4",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00022",
+      "rate_mbps": 1.968,
+      "src": "h4",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00023",
+      "rate_mbps": 1.568,
+      "src": "h1",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "bst00024",
+      "rate_mbps": 1.073,
+      "src": "h3",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00025",
+      "rate_mbps": 1.454,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "bst00026",
+      "rate_mbps": 1.419,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "bst00027",
+      "rate_mbps": 1.0,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00028",
+      "rate_mbps": 1.177,
+      "src": "h4",
+      "t": 0.0
+    },
+    {
+      "dst": "h1",
+      "duration_s": 20.0,
+      "id": "bst00029",
+      "rate_mbps": 1.306,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h4",
+      "duration_s": 20.0,
+      "id": "bst00030",
+      "rate_mbps": 1.702,
+      "src": "h2",
+      "t": 0.0
+    },
+    {
+      "dst": "h3",
+      "duration_s": 20.0,
+      "id": "bst00031",
+      "rate_mbps": 1.999,
+      "src": "h4",
+      "t": 0.0
+    },
+    {
+      "dst": "h2",
+      "duration_s": 20.0,
+      "id": "bst00032",
+      "rate_mbps": 1.08,
+      "src": "h3",
+      "t": 0.0
+    }
+  ],
+  "profile": "small",
+  "scenario": "burst",
+  "seed": 20261114
+}

@@ -1,0 +1,6 @@
+trace: /home/lab/project3/results/traces/trace_dumbbell_20261114.json
+trace sha256: 322c166d698ecc86748a1f6065003b97fd79f79f0201b45da8fa4dc08dbde3f7
+profile: small, flows: 5, duration: 20.00s
+round 1:
+  stop -> reset -> switch spf -> start trace -> sample 30s -> stop
+  stop -> reset -> switch custom -> start trace -> sample 30s -> stop

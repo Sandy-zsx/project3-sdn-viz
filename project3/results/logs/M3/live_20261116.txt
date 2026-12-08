@@ -1,0 +1,181 @@
+# 现场记录（逐字粘贴）：Ryu 4.34 + Mininet 2.3.0 + OVS 2.17.12
+# 本地时间 2026-11-16 00:37–00:41 CST（UTC 2026-11-15 16:37–16:41）。
+# 第 1 次运行暴露验收脚本自身的解析错误；修复脚本后第 2 次运行通过。
+# 第 2 次唯一的 FAIL 是字段名别名：ofctl_rest 返回 tp_dst，脚本查 udp_dst；
+# 值 5002 与 API 返回一致，不是数据面缺陷。脚本已改为接受两者。
+
+lab@ubuntu-vm:~$ /opt/ryu-venv/bin/python /home/lab/project3/scripts/verify_m3_api.py
+PASS 拓扑 16 交换机 / 24 链路
+PASS 发现 4 台主机
+PASS /api/algo/status 返回当前策略
+PASS 默认目的流 64 条（4 目的 × 16 交换机）
+PASS /api/algo/switch spf
+PASS POST /api/route h1->h4
+PASS 路径端点为 h1/h4
+PASS 每台交换机一条数据流
+PASS 数据流 cookie 落在 0x3B00xxxx
+PASS active_flows >= 1
+Traceback (most recent call last):
+  File "/home/lab/project3/scripts/verify_m3_api.py", line 176, in <module>
+    sys.exit(main())
+  File "/home/lab/project3/scripts/verify_m3_api.py", line 134, in main
+    entries = flow_entries(stats)
+  File "/home/lab/project3/scripts/verify_m3_api.py", line 81, in flow_entries
+    return data.get("flows", data if isinstance(data, list) else [])
+AttributeError: 'list' object has no attribute 'get'
+  lab@ubuntu-vm:~$ curl -s http://127.0.0.1:8080/stats/flow/1 | python3 -m json.tool
+sudo ovs-ofctl -O OpenFlow13 dump-flows s1
+{
+    "1": [
+        {
+            "priority": 65535,
+            "cookie": 0,
+            "idle_timeout": 0,
+            "hard_timeout": 0,
+            "byte_count": 7380,
+            "duration_sec": 161,
+            "duration_nsec": 446000000,
+            "packet_count": 123,
+            "length": 96,
+            "flags": 0,
+            "actions": [
+                "OUTPUT:CONTROLLER"
+            ],
+            "match": {
+                "dl_dst": "01:80:c2:00:00:0e",
+                "dl_type": 35020
+            },
+            "table_id": 0
+        },
+        {
+            "priority": 100,
+            "cookie": 990953875,
+            "idle_timeout": 0,
+            "hard_timeout": 0,
+            "byte_count": 588,
+            "duration_sec": 155,
+            "duration_nsec": 234000000,
+            "packet_count": 6,
+            "length": 96,
+            "flags": 0,
+            "actions": [
+                "OUTPUT:3"
+            ],
+            "match": {
+                "dl_type": 2048,
+                "nw_dst": "10.0.0.1"
+            },
+            "table_id": 0
+        },
+        {
+            "priority": 100,
+            "cookie": 990941225,
+            "idle_timeout": 0,
+            "hard_timeout": 0,
+            "byte_count": 392,
+            "duration_sec": 155,
+            "duration_nsec": 234000000,
+            "packet_count": 4,
+            "length": 96,
+            "flags": 0,
+            "actions": [
+                "OUTPUT:1"
+            ],
+            "match": {
+                "dl_type": 2048,
+                "nw_dst": "10.0.0.2"
+            },
+            "table_id": 0
+        },
+        {
+            "priority": 100,
+            "cookie": 990945471,
+            "idle_timeout": 0,
+            "hard_timeout": 0,
+            "byte_count": 392,
+            "duration_sec": 155,
+            "duration_nsec": 234000000,
+            "packet_count": 4,
+            "length": 96,
+            "flags": 0,
+            "actions": [
+                "OUTPUT:2"
+            ],
+            "match": {
+                "dl_type": 2048,
+                "nw_dst": "10.0.0.3"
+            },
+            "table_id": 0
+        },
+        {
+            "priority": 100,
+            "cookie": 990917916,
+            "idle_timeout": 0,
+            "hard_timeout": 0,
+            "byte_count": 196,
+            "duration_sec": 155,
+            "duration_nsec": 234000000,
+            "packet_count": 2,
+            "length": 96,
+            "flags": 0,
+            "actions": [
+                "OUTPUT:1"
+            ],
+            "match": {
+                "dl_type": 2048,
+                "nw_dst": "10.0.0.4"
+            },
+            "table_id": 0
+        },
+        {
+            "priority": 0,
+            "cookie": 0,
+            "idle_timeout": 0,
+            "hard_timeout": 0,
+            "byte_count": 18165,
+            "duration_sec": 161,
+            "duration_nsec": 543000000,
+            "packet_count": 221,
+            "length": 80,
+            "flags": 0,
+            "actions": [
+                "OUTPUT:CONTROLLER"
+            ],
+            "match": {},
+            "table_id": 0
+        }
+    ]
+}
+[sudo] lab 的密码：
+ cookie=0x0, duration=165.776s, table=0, n_packets=126, n_bytes=7560, priority=65535,dl_dst=01:80:c2:00:00:0e,dl_type=0x88cc actions=CONTROLLER:65535
+ cookie=0x3b10c193, duration=159.564s, table=0, n_packets=6, n_bytes=588, priority=100,ip,nw_dst=10.0.0.1 actions=output:"s1-eth3"
+ cookie=0x3b109029, duration=159.564s, table=0, n_packets=4, n_bytes=392, priority=100,ip,nw_dst=10.0.0.2 actions=output:"s1-eth1"
+ cookie=0x3b10a0bf, duration=159.564s, table=0, n_packets=4, n_bytes=392, priority=100,ip,nw_dst=10.0.0.3 actions=output:"s1-eth2"
+ cookie=0x3b10351c, duration=159.564s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_dst=10.0.0.4 actions=output:"s1-eth1"
+ cookie=0x0, duration=165.873s, table=0, n_packets=221, n_bytes=18165, priority=0 actions=CONTROLLER:65535
+
+# 说明：上面的 /stats/flow/1 与 ovs-ofctl 是第 1 次运行失败后执行的，
+# 数据流已因 hard_timeout=15s 到期，所以节选中只有 LLDP、4 条默认目的流和
+# table-miss；第 2 次运行在删除前成功看到了 priority=200 的数据流。
+
+lab@ubuntu-vm:~$ /opt/ryu-venv/bin/python /home/lab/project3/scripts/verify_m3_api.py
+PASS 拓扑 16 交换机 / 24 链路
+PASS 发现 4 台主机
+PASS /api/algo/status 返回当前策略
+PASS 默认目的流 64 条（4 目的 × 16 交换机）
+PASS 清理旧验收流（无残留）
+PASS /api/algo/switch spf
+PASS POST /api/route h1->h4
+PASS 路径端点为 h1/h4
+PASS 每台交换机一条数据流
+PASS 数据流 cookie 落在 0x3B00xxxx
+PASS active_flows >= 1
+PASS /stats/flow/1 可见 1 条 priority-200 数据流
+PASS /stats/flow/1 可见 priority-100 默认流
+FAIL 数据流 match.udp_dst 与 API 返回一致：{'match': {'in_port': 3, 'dl_type': 2048, 'nw_src': '10.0.0.1', 'nw_dst': '10.0.0.4', 'nw_proto': 17, 'tp_dst': 5002}, 'expected': 5002}
+PASS DELETE /api/route/<flow_id>
+PASS 删除后 active_flows=0
+PASS 未知主机 404
+PASS 非法策略 400
+
+M3 LIVE CHECKS FAILED: 1 项

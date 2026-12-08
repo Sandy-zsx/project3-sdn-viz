@@ -1,0 +1,1517 @@
+{
+  "topo_settled": true,
+  "mode": "baseline",
+  "baseline_match": true,
+  "flood_ready": true,
+  "switches": [
+    {
+      "dpid": 1,
+      "degree": 2,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 2,
+      "degree": 3,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 3,
+      "degree": 3,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 4,
+      "degree": 2,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 5,
+      "degree": 3,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 6,
+      "degree": 4,
+      "ports": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "dpid": 7,
+      "degree": 4,
+      "ports": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "dpid": 8,
+      "degree": 3,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 9,
+      "degree": 3,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 10,
+      "degree": 4,
+      "ports": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "dpid": 11,
+      "degree": 4,
+      "ports": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "dpid": 12,
+      "degree": 3,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 13,
+      "degree": 2,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 14,
+      "degree": 3,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 15,
+      "degree": 3,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "dpid": 16,
+      "degree": 2,
+      "ports": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "links": [
+    {
+      "src_dpid": 1,
+      "src_port": 1,
+      "src_name": "s1-eth1",
+      "dst_dpid": 2,
+      "dst_port": 1,
+      "dst_name": "s2-eth1",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.005542025346949589,
+      "tx_bps": 258.52613822032515,
+      "rx_bps": 554.2025346949589
+    },
+    {
+      "src_dpid": 1,
+      "src_port": 2,
+      "src_name": "s1-eth2",
+      "dst_dpid": 5,
+      "dst_port": 2,
+      "dst_name": "s5-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.007540569419599569,
+      "tx_bps": 754.0569419599569,
+      "rx_bps": 60.081132449759416
+    },
+    {
+      "src_dpid": 3,
+      "src_port": 1,
+      "src_name": "s3-eth1",
+      "dst_dpid": 2,
+      "dst_port": 2,
+      "dst_name": "s2-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.00616689720247081,
+      "tx_bps": 616.689720247081,
+      "rx_bps": 198.76737205965986
+    },
+    {
+      "src_dpid": 3,
+      "src_port": 2,
+      "src_name": "s3-eth2",
+      "dst_dpid": 4,
+      "dst_port": 1,
+      "dst_name": "s4-eth1",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.006008110387107176,
+      "tx_bps": 473.01396030150954,
+      "rx_bps": 600.8110387107176
+    },
+    {
+      "src_dpid": 3,
+      "src_port": 3,
+      "src_name": "s3-eth3",
+      "dst_dpid": 7,
+      "dst_port": 3,
+      "dst_name": "s7-eth3",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.005428436589341871,
+      "tx_bps": 542.8436589341871,
+      "rx_bps": 392.22686124775856
+    },
+    {
+      "src_dpid": 6,
+      "src_port": 1,
+      "src_name": "s6-eth1",
+      "dst_dpid": 5,
+      "dst_port": 1,
+      "dst_name": "s5-eth1",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.0028597247424195405,
+      "tx_bps": 226.14676136450157,
+      "rx_bps": 285.97247424195405
+    },
+    {
+      "src_dpid": 6,
+      "src_port": 2,
+      "src_name": "s6-eth2",
+      "dst_dpid": 7,
+      "dst_port": 1,
+      "dst_name": "s7-eth1",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.003922268612477586,
+      "tx_bps": 331.77641456301313,
+      "rx_bps": 392.22686124775856
+    },
+    {
+      "src_dpid": 6,
+      "src_port": 3,
+      "src_name": "s6-eth3",
+      "dst_dpid": 2,
+      "dst_port": 3,
+      "dst_name": "s2-eth3",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.008118525835752871,
+      "tx_bps": 119.20110702862748,
+      "rx_bps": 811.8525835752871
+    },
+    {
+      "src_dpid": 6,
+      "src_port": 4,
+      "src_name": "s6-eth4",
+      "dst_dpid": 10,
+      "dst_port": 3,
+      "dst_name": "s10-eth3",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.009659594345936365,
+      "tx_bps": 965.9594345936366,
+      "rx_bps": 463.61155290815185
+    },
+    {
+      "src_dpid": 8,
+      "src_port": 1,
+      "src_name": "s8-eth1",
+      "dst_dpid": 7,
+      "dst_port": 2,
+      "dst_name": "s7-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.00318591433893543,
+      "tx_bps": 249.77201639781515,
+      "rx_bps": 318.591433893543
+    },
+    {
+      "src_dpid": 8,
+      "src_port": 2,
+      "src_name": "s8-eth2",
+      "dst_dpid": 4,
+      "dst_port": 2,
+      "dst_name": "s4-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.006699078797682725,
+      "tx_bps": 602.7514524256085,
+      "rx_bps": 669.9078797682726
+    },
+    {
+      "src_dpid": 8,
+      "src_port": 3,
+      "src_name": "s8-eth3",
+      "dst_dpid": 12,
+      "dst_port": 2,
+      "dst_name": "s12-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.008118807042228116,
+      "tx_bps": 811.8807042228115,
+      "rx_bps": 341.94319002809175
+    },
+    {
+      "src_dpid": 9,
+      "src_port": 1,
+      "src_name": "s9-eth1",
+      "dst_dpid": 10,
+      "dst_port": 1,
+      "dst_name": "s10-eth1",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.0031849657968652653,
+      "tx_bps": 318.4965796865265,
+      "rx_bps": 199.8456588132189
+    },
+    {
+      "src_dpid": 9,
+      "src_port": 2,
+      "src_name": "s9-eth2",
+      "dst_dpid": 5,
+      "dst_port": 3,
+      "dst_name": "s5-eth3",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.00858053499443499,
+      "tx_bps": 286.3434184473599,
+      "rx_bps": 858.053499443499
+    },
+    {
+      "src_dpid": 9,
+      "src_port": 3,
+      "src_name": "s9-eth3",
+      "dst_dpid": 13,
+      "dst_port": 2,
+      "dst_name": "s13-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.007404464840614929,
+      "tx_bps": 740.4464840614928,
+      "rx_bps": 59.80472483500696
+    },
+    {
+      "src_dpid": 11,
+      "src_port": 1,
+      "src_name": "s11-eth1",
+      "dst_dpid": 10,
+      "dst_port": 2,
+      "dst_name": "s10-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.0028638175418541703,
+      "tx_bps": 286.38175418541704,
+      "rx_bps": 167.25709254952898
+    },
+    {
+      "src_dpid": 11,
+      "src_port": 3,
+      "src_name": "s11-eth3",
+      "dst_dpid": 7,
+      "dst_port": 4,
+      "dst_name": "s7-eth4",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.006212896883473755,
+      "tx_bps": 531.5481200970759,
+      "rx_bps": 621.2896883473754
+    },
+    {
+      "src_dpid": 11,
+      "src_port": 4,
+      "src_name": "s11-eth4",
+      "dst_dpid": 15,
+      "dst_port": 3,
+      "dst_name": "s15-eth3",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.012303377657973206,
+      "tx_bps": 1230.3377657973206,
+      "rx_bps": 544.6007917092168
+    },
+    {
+      "src_dpid": 12,
+      "src_port": 1,
+      "src_name": "s12-eth1",
+      "dst_dpid": 11,
+      "dst_port": 2,
+      "dst_name": "s11-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.0039058515494294994,
+      "tx_bps": 390.58515494294994,
+      "rx_bps": 272.8935714809035
+    },
+    {
+      "src_dpid": 12,
+      "src_port": 3,
+      "src_name": "s12-eth3",
+      "dst_dpid": 16,
+      "dst_port": 2,
+      "dst_name": "s16-eth2",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.012260227597792647,
+      "tx_bps": 1226.0227597792646,
+      "rx_bps": 615.5103544664995
+    },
+    {
+      "src_dpid": 14,
+      "src_port": 1,
+      "src_name": "s14-eth1",
+      "dst_dpid": 13,
+      "dst_port": 1,
+      "dst_name": "s13-eth1",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.006667728270478027,
+      "tx_bps": 664.3123527887087,
+      "rx_bps": 666.7728270478026
+    },
+    {
+      "src_dpid": 14,
+      "src_port": 2,
+      "src_name": "s14-eth2",
+      "dst_dpid": 15,
+      "dst_port": 1,
+      "dst_name": "s15-eth1",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.007588398205737798,
+      "tx_bps": 758.8398205737799,
+      "rx_bps": 708.309396589057
+    },
+    {
+      "src_dpid": 14,
+      "src_port": 3,
+      "src_name": "s14-eth3",
+      "dst_dpid": 10,
+      "dst_port": 4,
+      "dst_name": "s10-eth4",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.009241524536078877,
+      "tx_bps": 424.9310694597822,
+      "rx_bps": 924.1524536078877
+    },
+    {
+      "src_dpid": 15,
+      "src_port": 2,
+      "src_name": "s15-eth2",
+      "dst_dpid": 16,
+      "dst_port": 1,
+      "dst_name": "s16-eth1",
+      "weight": 1.0,
+      "capacity_mbps": 10.0,
+      "utilization": 0.009608961935913311,
+      "tx_bps": 960.8961935913311,
+      "rx_bps": 911.2407877122424
+    }
+  ],
+  "hosts": [
+    {
+      "mac": "00:00:00:00:00:01",
+      "dpid": 1,
+      "port": 3,
+      "name": "h1",
+      "ip": "10.0.0.1",
+      "discovered": true
+    },
+    {
+      "mac": "00:00:00:00:00:02",
+      "dpid": 4,
+      "port": 3,
+      "name": "h2",
+      "ip": "10.0.0.2",
+      "discovered": true
+    },
+    {
+      "mac": "00:00:00:00:00:03",
+      "dpid": 13,
+      "port": 3,
+      "name": "h3",
+      "ip": "10.0.0.3",
+      "discovered": true
+    },
+    {
+      "mac": "00:00:00:00:00:04",
+      "dpid": 16,
+      "port": 3,
+      "name": "h4",
+      "ip": "10.0.0.4",
+      "discovered": true
+    }
+  ],
+  "half_links": [],
+  "graph": {
+    "1": [
+      2,
+      5
+    ],
+    "2": [
+      1,
+      3,
+      6
+    ],
+    "3": [
+      2,
+      4,
+      7
+    ],
+    "4": [
+      3,
+      8
+    ],
+    "5": [
+      1,
+      6,
+      9
+    ],
+    "6": [
+      2,
+      5,
+      7,
+      10
+    ],
+    "7": [
+      3,
+      6,
+      8,
+      11
+    ],
+    "8": [
+      4,
+      7,
+      12
+    ],
+    "9": [
+      5,
+      10,
+      13
+    ],
+    "10": [
+      6,
+      9,
+      11,
+      14
+    ],
+    "11": [
+      7,
+      10,
+      12,
+      15
+    ],
+    "12": [
+      8,
+      11,
+      16
+    ],
+    "13": [
+      9,
+      14
+    ],
+    "14": [
+      10,
+      13,
+      15
+    ],
+    "15": [
+      11,
+      14,
+      16
+    ],
+    "16": [
+      12,
+      15
+    ]
+  },
+  "spanning_tree": {
+    "root": 1,
+    "edges": [
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        7
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        5,
+        9
+      ],
+      [
+        6,
+        10
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        8,
+        12
+      ],
+      [
+        9,
+        13
+      ],
+      [
+        10,
+        14
+      ],
+      [
+        11,
+        15
+      ],
+      [
+        12,
+        16
+      ]
+    ],
+    "blocked_ports": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": [
+        1
+      ],
+      "6": [
+        1,
+        2
+      ],
+      "7": [
+        1,
+        2
+      ],
+      "8": [
+        1
+      ],
+      "9": [
+        1
+      ],
+      "10": [
+        1,
+        2
+      ],
+      "11": [
+        1,
+        2
+      ],
+      "12": [
+        1
+      ],
+      "13": [
+        1
+      ],
+      "14": [
+        1,
+        2
+      ],
+      "15": [
+        1,
+        2
+      ],
+      "16": [
+        1
+      ]
+    }
+  },
+  "host_links": [
+    {
+      "host": "h1",
+      "switch": "s1",
+      "port": "3",
+      "capacity_mbps": 10.0,
+      "utilization": 0.007540569419599569,
+      "tx_bps": 139.20638211863664,
+      "rx_bps": 754.0569419599569
+    },
+    {
+      "host": "h2",
+      "switch": "s4",
+      "port": "3",
+      "capacity_mbps": 10.0,
+      "utilization": 0.007534137034171125,
+      "tx_bps": 139.07183119136886,
+      "rx_bps": 753.4137034171124
+    },
+    {
+      "host": "h3",
+      "switch": "s13",
+      "port": "3",
+      "capacity_mbps": 10.0,
+      "utilization": 0.003304389966254132,
+      "tx_bps": 140.35905565835915,
+      "rx_bps": 330.4389966254132
+    },
+    {
+      "host": "h4",
+      "switch": "s16",
+      "port": "3",
+      "capacity_mbps": 10.0,
+      "utilization": 0.008115134119264268,
+      "tx_bps": 138.6415317650403,
+      "rx_bps": 811.5134119264269
+    }
+  ],
+  "summary": {
+    "n_switches": 16,
+    "n_switch_links": 24,
+    "n_hosts": 4,
+    "n_host_links": 4,
+    "n_cycles": 9,
+    "n_tree_edges": 15
+  },
+  "api_topology": {
+    "ok": true,
+    "nodes": [
+      {
+        "id": "s1",
+        "name": "s1",
+        "type": "switch",
+        "dpid": 1,
+        "degree": 2,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "s2",
+        "type": "switch",
+        "dpid": 2,
+        "degree": 3,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s3",
+        "name": "s3",
+        "type": "switch",
+        "dpid": 3,
+        "degree": 3,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s4",
+        "name": "s4",
+        "type": "switch",
+        "dpid": 4,
+        "degree": 2,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s5",
+        "name": "s5",
+        "type": "switch",
+        "dpid": 5,
+        "degree": 3,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s6",
+        "name": "s6",
+        "type": "switch",
+        "dpid": 6,
+        "degree": 4,
+        "ports": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      {
+        "id": "s7",
+        "name": "s7",
+        "type": "switch",
+        "dpid": 7,
+        "degree": 4,
+        "ports": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      {
+        "id": "s8",
+        "name": "s8",
+        "type": "switch",
+        "dpid": 8,
+        "degree": 3,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s9",
+        "name": "s9",
+        "type": "switch",
+        "dpid": 9,
+        "degree": 3,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s10",
+        "name": "s10",
+        "type": "switch",
+        "dpid": 10,
+        "degree": 4,
+        "ports": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      {
+        "id": "s11",
+        "name": "s11",
+        "type": "switch",
+        "dpid": 11,
+        "degree": 4,
+        "ports": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      {
+        "id": "s12",
+        "name": "s12",
+        "type": "switch",
+        "dpid": 12,
+        "degree": 3,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s13",
+        "name": "s13",
+        "type": "switch",
+        "dpid": 13,
+        "degree": 2,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s14",
+        "name": "s14",
+        "type": "switch",
+        "dpid": 14,
+        "degree": 3,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s15",
+        "name": "s15",
+        "type": "switch",
+        "dpid": 15,
+        "degree": 3,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "id": "s16",
+        "name": "s16",
+        "type": "switch",
+        "dpid": 16,
+        "degree": 2,
+        "ports": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "id": "s1-s2",
+        "type": "switch",
+        "src": "s1",
+        "dst": "s2",
+        "src_dpid": 1,
+        "dst_dpid": 2,
+        "src_port": "1",
+        "dst_port": "1",
+        "src_name": "s1-eth1",
+        "dst_name": "s2-eth1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.005542025346949589,
+        "tx_bps": 258.52613822032515,
+        "rx_bps": 554.2025346949589
+      },
+      {
+        "id": "s1-s5",
+        "type": "switch",
+        "src": "s1",
+        "dst": "s5",
+        "src_dpid": 1,
+        "dst_dpid": 5,
+        "src_port": "2",
+        "dst_port": "2",
+        "src_name": "s1-eth2",
+        "dst_name": "s5-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.007540569419599569,
+        "tx_bps": 754.0569419599569,
+        "rx_bps": 60.081132449759416
+      },
+      {
+        "id": "s3-s2",
+        "type": "switch",
+        "src": "s3",
+        "dst": "s2",
+        "src_dpid": 3,
+        "dst_dpid": 2,
+        "src_port": "1",
+        "dst_port": "2",
+        "src_name": "s3-eth1",
+        "dst_name": "s2-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.00616689720247081,
+        "tx_bps": 616.689720247081,
+        "rx_bps": 198.76737205965986
+      },
+      {
+        "id": "s3-s4",
+        "type": "switch",
+        "src": "s3",
+        "dst": "s4",
+        "src_dpid": 3,
+        "dst_dpid": 4,
+        "src_port": "2",
+        "dst_port": "1",
+        "src_name": "s3-eth2",
+        "dst_name": "s4-eth1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.006008110387107176,
+        "tx_bps": 473.01396030150954,
+        "rx_bps": 600.8110387107176
+      },
+      {
+        "id": "s3-s7",
+        "type": "switch",
+        "src": "s3",
+        "dst": "s7",
+        "src_dpid": 3,
+        "dst_dpid": 7,
+        "src_port": "3",
+        "dst_port": "3",
+        "src_name": "s3-eth3",
+        "dst_name": "s7-eth3",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.005428436589341871,
+        "tx_bps": 542.8436589341871,
+        "rx_bps": 392.22686124775856
+      },
+      {
+        "id": "s6-s5",
+        "type": "switch",
+        "src": "s6",
+        "dst": "s5",
+        "src_dpid": 6,
+        "dst_dpid": 5,
+        "src_port": "1",
+        "dst_port": "1",
+        "src_name": "s6-eth1",
+        "dst_name": "s5-eth1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.0028597247424195405,
+        "tx_bps": 226.14676136450157,
+        "rx_bps": 285.97247424195405
+      },
+      {
+        "id": "s6-s7",
+        "type": "switch",
+        "src": "s6",
+        "dst": "s7",
+        "src_dpid": 6,
+        "dst_dpid": 7,
+        "src_port": "2",
+        "dst_port": "1",
+        "src_name": "s6-eth2",
+        "dst_name": "s7-eth1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.003922268612477586,
+        "tx_bps": 331.77641456301313,
+        "rx_bps": 392.22686124775856
+      },
+      {
+        "id": "s6-s2",
+        "type": "switch",
+        "src": "s6",
+        "dst": "s2",
+        "src_dpid": 6,
+        "dst_dpid": 2,
+        "src_port": "3",
+        "dst_port": "3",
+        "src_name": "s6-eth3",
+        "dst_name": "s2-eth3",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.008118525835752871,
+        "tx_bps": 119.20110702862748,
+        "rx_bps": 811.8525835752871
+      },
+      {
+        "id": "s6-s10",
+        "type": "switch",
+        "src": "s6",
+        "dst": "s10",
+        "src_dpid": 6,
+        "dst_dpid": 10,
+        "src_port": "4",
+        "dst_port": "3",
+        "src_name": "s6-eth4",
+        "dst_name": "s10-eth3",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.009659594345936365,
+        "tx_bps": 965.9594345936366,
+        "rx_bps": 463.61155290815185
+      },
+      {
+        "id": "s8-s7",
+        "type": "switch",
+        "src": "s8",
+        "dst": "s7",
+        "src_dpid": 8,
+        "dst_dpid": 7,
+        "src_port": "1",
+        "dst_port": "2",
+        "src_name": "s8-eth1",
+        "dst_name": "s7-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.00318591433893543,
+        "tx_bps": 249.77201639781515,
+        "rx_bps": 318.591433893543
+      },
+      {
+        "id": "s8-s4",
+        "type": "switch",
+        "src": "s8",
+        "dst": "s4",
+        "src_dpid": 8,
+        "dst_dpid": 4,
+        "src_port": "2",
+        "dst_port": "2",
+        "src_name": "s8-eth2",
+        "dst_name": "s4-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.006699078797682725,
+        "tx_bps": 602.7514524256085,
+        "rx_bps": 669.9078797682726
+      },
+      {
+        "id": "s8-s12",
+        "type": "switch",
+        "src": "s8",
+        "dst": "s12",
+        "src_dpid": 8,
+        "dst_dpid": 12,
+        "src_port": "3",
+        "dst_port": "2",
+        "src_name": "s8-eth3",
+        "dst_name": "s12-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.008118807042228116,
+        "tx_bps": 811.8807042228115,
+        "rx_bps": 341.94319002809175
+      },
+      {
+        "id": "s9-s10",
+        "type": "switch",
+        "src": "s9",
+        "dst": "s10",
+        "src_dpid": 9,
+        "dst_dpid": 10,
+        "src_port": "1",
+        "dst_port": "1",
+        "src_name": "s9-eth1",
+        "dst_name": "s10-eth1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.0031849657968652653,
+        "tx_bps": 318.4965796865265,
+        "rx_bps": 199.8456588132189
+      },
+      {
+        "id": "s9-s5",
+        "type": "switch",
+        "src": "s9",
+        "dst": "s5",
+        "src_dpid": 9,
+        "dst_dpid": 5,
+        "src_port": "2",
+        "dst_port": "3",
+        "src_name": "s9-eth2",
+        "dst_name": "s5-eth3",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.00858053499443499,
+        "tx_bps": 286.3434184473599,
+        "rx_bps": 858.053499443499
+      },
+      {
+        "id": "s9-s13",
+        "type": "switch",
+        "src": "s9",
+        "dst": "s13",
+        "src_dpid": 9,
+        "dst_dpid": 13,
+        "src_port": "3",
+        "dst_port": "2",
+        "src_name": "s9-eth3",
+        "dst_name": "s13-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.007404464840614929,
+        "tx_bps": 740.4464840614928,
+        "rx_bps": 59.80472483500696
+      },
+      {
+        "id": "s11-s10",
+        "type": "switch",
+        "src": "s11",
+        "dst": "s10",
+        "src_dpid": 11,
+        "dst_dpid": 10,
+        "src_port": "1",
+        "dst_port": "2",
+        "src_name": "s11-eth1",
+        "dst_name": "s10-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.0028638175418541703,
+        "tx_bps": 286.38175418541704,
+        "rx_bps": 167.25709254952898
+      },
+      {
+        "id": "s11-s7",
+        "type": "switch",
+        "src": "s11",
+        "dst": "s7",
+        "src_dpid": 11,
+        "dst_dpid": 7,
+        "src_port": "3",
+        "dst_port": "4",
+        "src_name": "s11-eth3",
+        "dst_name": "s7-eth4",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.006212896883473755,
+        "tx_bps": 531.5481200970759,
+        "rx_bps": 621.2896883473754
+      },
+      {
+        "id": "s11-s15",
+        "type": "switch",
+        "src": "s11",
+        "dst": "s15",
+        "src_dpid": 11,
+        "dst_dpid": 15,
+        "src_port": "4",
+        "dst_port": "3",
+        "src_name": "s11-eth4",
+        "dst_name": "s15-eth3",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.012303377657973206,
+        "tx_bps": 1230.3377657973206,
+        "rx_bps": 544.6007917092168
+      },
+      {
+        "id": "s12-s11",
+        "type": "switch",
+        "src": "s12",
+        "dst": "s11",
+        "src_dpid": 12,
+        "dst_dpid": 11,
+        "src_port": "1",
+        "dst_port": "2",
+        "src_name": "s12-eth1",
+        "dst_name": "s11-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.0039058515494294994,
+        "tx_bps": 390.58515494294994,
+        "rx_bps": 272.8935714809035
+      },
+      {
+        "id": "s12-s16",
+        "type": "switch",
+        "src": "s12",
+        "dst": "s16",
+        "src_dpid": 12,
+        "dst_dpid": 16,
+        "src_port": "3",
+        "dst_port": "2",
+        "src_name": "s12-eth3",
+        "dst_name": "s16-eth2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.012260227597792647,
+        "tx_bps": 1226.0227597792646,
+        "rx_bps": 615.5103544664995
+      },
+      {
+        "id": "s14-s13",
+        "type": "switch",
+        "src": "s14",
+        "dst": "s13",
+        "src_dpid": 14,
+        "dst_dpid": 13,
+        "src_port": "1",
+        "dst_port": "1",
+        "src_name": "s14-eth1",
+        "dst_name": "s13-eth1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.006667728270478027,
+        "tx_bps": 664.3123527887087,
+        "rx_bps": 666.7728270478026
+      },
+      {
+        "id": "s14-s15",
+        "type": "switch",
+        "src": "s14",
+        "dst": "s15",
+        "src_dpid": 14,
+        "dst_dpid": 15,
+        "src_port": "2",
+        "dst_port": "1",
+        "src_name": "s14-eth2",
+        "dst_name": "s15-eth1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.007588398205737798,
+        "tx_bps": 758.8398205737799,
+        "rx_bps": 708.309396589057
+      },
+      {
+        "id": "s14-s10",
+        "type": "switch",
+        "src": "s14",
+        "dst": "s10",
+        "src_dpid": 14,
+        "dst_dpid": 10,
+        "src_port": "3",
+        "dst_port": "4",
+        "src_name": "s14-eth3",
+        "dst_name": "s10-eth4",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.009241524536078877,
+        "tx_bps": 424.9310694597822,
+        "rx_bps": 924.1524536078877
+      },
+      {
+        "id": "s15-s16",
+        "type": "switch",
+        "src": "s15",
+        "dst": "s16",
+        "src_dpid": 15,
+        "dst_dpid": 16,
+        "src_port": "2",
+        "dst_port": "1",
+        "src_name": "s15-eth2",
+        "dst_name": "s16-eth1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.009608961935913311,
+        "tx_bps": 960.8961935913311,
+        "rx_bps": 911.2407877122424
+      },
+      {
+        "id": "h1-s1",
+        "type": "host",
+        "src": "h1",
+        "dst": "s1",
+        "src_dpid": null,
+        "dst_dpid": 1,
+        "src_port": "3",
+        "dst_port": "3",
+        "host": "h1",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.007540569419599569,
+        "tx_bps": 139.20638211863664,
+        "rx_bps": 754.0569419599569
+      },
+      {
+        "id": "h2-s4",
+        "type": "host",
+        "src": "h2",
+        "dst": "s4",
+        "src_dpid": null,
+        "dst_dpid": 4,
+        "src_port": "3",
+        "dst_port": "3",
+        "host": "h2",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.007534137034171125,
+        "tx_bps": 139.07183119136886,
+        "rx_bps": 753.4137034171124
+      },
+      {
+        "id": "h3-s13",
+        "type": "host",
+        "src": "h3",
+        "dst": "s13",
+        "src_dpid": null,
+        "dst_dpid": 13,
+        "src_port": "3",
+        "dst_port": "3",
+        "host": "h3",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.003304389966254132,
+        "tx_bps": 140.35905565835915,
+        "rx_bps": 330.4389966254132
+      },
+      {
+        "id": "h4-s16",
+        "type": "host",
+        "src": "h4",
+        "dst": "s16",
+        "src_dpid": null,
+        "dst_dpid": 16,
+        "src_port": "3",
+        "dst_port": "3",
+        "host": "h4",
+        "weight": 1.0,
+        "status": "up",
+        "capacity_mbps": 10.0,
+        "utilization": 0.008115134119264268,
+        "tx_bps": 138.6415317650403,
+        "rx_bps": 811.5134119264269
+      }
+    ],
+    "hosts": [
+      {
+        "id": "h1",
+        "name": "h1",
+        "mac": "00:00:00:00:00:01",
+        "ip": "10.0.0.1",
+        "ip_cidr": "10.0.0.1/24",
+        "dpid": 1,
+        "switch": "s1",
+        "port": "3",
+        "discovered": true
+      },
+      {
+        "id": "h2",
+        "name": "h2",
+        "mac": "00:00:00:00:00:02",
+        "ip": "10.0.0.2",
+        "ip_cidr": "10.0.0.2/24",
+        "dpid": 4,
+        "switch": "s4",
+        "port": "3",
+        "discovered": true
+      },
+      {
+        "id": "h3",
+        "name": "h3",
+        "mac": "00:00:00:00:00:03",
+        "ip": "10.0.0.3",
+        "ip_cidr": "10.0.0.3/24",
+        "dpid": 13,
+        "switch": "s13",
+        "port": "3",
+        "discovered": true
+      },
+      {
+        "id": "h4",
+        "name": "h4",
+        "mac": "00:00:00:00:00:04",
+        "ip": "10.0.0.4",
+        "ip_cidr": "10.0.0.4/24",
+        "dpid": 16,
+        "switch": "s16",
+        "port": "3",
+        "discovered": true
+      }
+    ],
+    "mst_edges": [],
+    "meta": {
+      "strategy": "spf",
+      "available_strategies": [
+        "spf",
+        "mst",
+        "custom"
+      ],
+      "active_flows": 0,
+      "n_switches": 16,
+      "n_switch_links": 24,
+      "n_hosts": 4,
+      "n_host_links": 4,
+      "n_cycles": 9,
+      "topo_settled": true,
+      "flood_ready": true,
+      "baseline_match": true,
+      "mst_ready": false,
+      "max_utilization": 0.012303377657973206,
+      "avg_utilization": 0.0067702476075299
+    }
+  },
+  "generated_at": 1796017148.922609
+}
